@@ -39,8 +39,7 @@ const nextConfig: NextConfig = {
   cacheComponents: false,
   output: "standalone",
   poweredByHeader: false,
-  // Re-enabled at the end of phase 3, once every linked route exists (docs/PROGRESS.md).
-  typedRoutes: false,
+  typedRoutes: true,
   serverExternalPackages: ["@node-rs/argon2", "sharp", "pg", "pg-boss", "pino"],
   images: {
     formats: ["image/avif", "image/webp"],

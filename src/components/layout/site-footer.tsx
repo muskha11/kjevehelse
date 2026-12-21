@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import type { SiteSettings } from "@/lib/settings";
+import { route } from "@/lib/route";
 import { TOPICS } from "@/lib/topics";
 
 import { ExternalLink } from "../content/external-link";
@@ -24,19 +25,19 @@ export async function SiteFooter({ site }: { site: SiteSettings }) {
     { href: "/sporsmal-og-svar", label: t("nav.faq") },
   ];
   const proLinks: { href: Route; label: string }[] = [
-    { href: "/for-fagpersoner", label: t("nav.forProfessionals") },
+    { href: route("/for-fagpersoner"), label: t("nav.forProfessionals") },
     { href: "/registrer", label: t("footer.register") },
     { href: "/logg-inn", label: t("nav.login") },
-    { href: "/vilkar-for-forfattere", label: t("footer.authorTerms") },
-    { href: "/redaksjonell-praksis", label: t("footer.editorialPolicy") },
+    { href: route("/vilkar-for-forfattere"), label: t("footer.authorTerms") },
+    { href: route("/redaksjonell-praksis"), label: t("footer.editorialPolicy") },
   ];
   const aboutLinks: { href: Route; label: string }[] = [
-    { href: "/om-oss", label: t("nav.about") },
+    { href: route("/om-oss"), label: t("nav.about") },
     { href: "/kontakt", label: t("nav.contact") },
-    { href: "/personvern", label: t("footer.privacy") },
-    { href: "/informasjonskapsler", label: t("footer.cookies") },
-    { href: "/tilgjengelighet", label: t("footer.accessibility") },
-    { href: "/ansvarsfraskrivelse", label: t("footer.disclaimer") },
+    { href: route("/personvern"), label: t("footer.privacy") },
+    { href: route("/informasjonskapsler"), label: t("footer.cookies") },
+    { href: route("/tilgjengelighet"), label: t("footer.accessibility") },
+    { href: route("/ansvarsfraskrivelse"), label: t("footer.disclaimer") },
   ];
 
   const columns = [

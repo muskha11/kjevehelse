@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getFormatter, getTranslations } from "next-intl/server";
 
-import { Pagination, parsePage } from "@/components/admin/pagination";
+import { Pagination, parsePage } from "@/components/ui/pagination";
 import { PageHeader } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";

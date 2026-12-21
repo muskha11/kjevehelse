@@ -5,19 +5,26 @@ import { getTranslations } from "next-intl/server";
 
 import { ArticleCard } from "@/components/content/article-card";
 import { TopicIcon } from "@/components/layout/topic-icon";
+import { ProfessionalCard } from "@/components/professionals/professional-card";
+import { JsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { env } from "@/env";
+import { absoluteUrl } from "@/lib/seo";
 import type { HomeSectionId } from "@/lib/settings";
 import { QUICK_LINK_TOPICS, TOPICS } from "@/lib/topics";
-import { getArticlesByIds, getFaqTeaser, getLatestArticles } from "@/server/queries/home";
+import { getArticlesByIds, getLatestArticles } from "@/server/queries/articles";
+import { getFaqTeaser } from "@/server/queries/faq";
+import { getFeaturedProfessionals } from "@/server/queries/professionals";
 import { getSettings } from "@/server/settings";
 
 export default async function HomePage() {
-  const [home, t, latest, faq] = await Promise.all([
+  const [home, t, latest, faq, professionals] = await Promise.all([
     getSettings("homepage"),
     getTranslations(),
     getLatestArticles(6),
     getFaqTeaser(4),
+    getFeaturedProfessionals(3),
   ]);
   const featured = await getArticlesByIds(home.featuredArticleIds);
 
@@ -109,8 +116,28 @@ export default async function HomePage() {
         </Container>
       </section>
     ),
-    // Filled in phase 3 (directory). Hidden until approved, visible profiles exist.
-    professionals: null,
+    professionals:
+      professionals.length > 0 ? (
+        <section aria-labelledby="professionals" className="py-12">
+          <Container>
+            <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
+              <h2 id="professionals" className="text-2xl">
+                {t("home.professionalsTitle")}
+              </h2>
+              <Link href="/fagpersoner" className="font-semibold text-primary">
+                {t("professionalsSection.cta")} →
+              </Link>
+            </div>
+            <ul className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+              {professionals.map((p) => (
+                <li key={p.slug}>
+                  <ProfessionalCard p={p} headingLevel={3} />
+                </li>
+              ))}
+            </ul>
+          </Container>
+        </section>
+      ) : null,
     faq:
       faq.length > 0 ? (
         <section aria-labelledby="faq-teaser" className="py-12">
@@ -167,8 +194,35 @@ export default async function HomePage() {
     ),
   };
 
+  const site = await getSettings("site");
   return (
     <>
+      <JsonLd
+        data={[
+          {
+            "@context": "https://schema.org",
+            "@type": "WebSite",
+            name: site.name,
+            url: env.APP_URL,
+            inLanguage: "nb-NO",
+            potentialAction: {
+              "@type": "SearchAction",
+              target: {
+                "@type": "EntryPoint",
+                urlTemplate: absoluteUrl(env.APP_URL, "/sok?q={search_term_string}"),
+              },
+              "query-input": "required name=search_term_string",
+            },
+          },
+          {
+            "@context": "https://schema.org",
+            "@type": "Organization",
+            name: site.name,
+            url: env.APP_URL,
+            logo: absoluteUrl(env.APP_URL, "/icon.svg"),
+          },
+        ]}
+      />
       <section className="border-b border-border bg-gradient-to-b from-primary-soft/60 to-background py-16 md:py-24">
         <Container className="max-w-4xl text-center">
           <h1 className="text-3xl md:text-4xl">{home.hero.title}</h1>

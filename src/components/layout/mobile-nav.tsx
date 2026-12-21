@@ -8,6 +8,7 @@ import { Dialog } from "radix-ui";
 import { useState } from "react";
 
 import { Input } from "@/components/ui/input";
+import { route } from "@/lib/route";
 
 import { NAV_ITEMS, type NavTopic } from "./nav-items";
 import { TopicIcon } from "./topic-icon";
@@ -77,7 +78,7 @@ export function MobileNav({
             </p>
             <ul>
               {topics.map((topic) => {
-                const href = `/kunnskap/${topic.slug}`;
+                const href = route(`/kunnskap/${topic.slug}`);
                 return (
                   <li key={topic.slug}>
                     <Link

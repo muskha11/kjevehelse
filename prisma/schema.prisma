@@ -496,6 +496,8 @@ model Page {
   publishedRevision   PageRevision? @relation("PublishedPageRevision", fields: [publishedRevisionId], references: [id], onDelete: SetNull)
   medicallyReviewedAt DateTime?
   reviewedByName      String?
+  helpfulYes          Int           @default(0)
+  helpfulNo           Int           @default(0)
   createdAt           DateTime      @default(now())
   updatedAt           DateTime      @updatedAt
 
@@ -513,6 +515,8 @@ model PageRevision {
   title          String
   summary        String
   content        Json
+  /// Plain text of title, summary and content, for full-text search (computed on save).
+  searchText     String   @default("")
   seoTitle       String?
   seoDescription String?
   createdById    String?

@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { getFormatter } from "next-intl/server";
 
-import type { ArticleCardData } from "@/server/queries/home";
+import type { ArticleCardData } from "@/server/queries/articles";
 
 export async function ArticleCard({
   article,
@@ -33,8 +33,8 @@ export async function ArticleCard({
         {article.publishedAt && (
           <>
             {" · "}
-            <time dateTime={article.publishedAt.toISOString()}>
-              {format.dateTime(article.publishedAt, { dateStyle: "medium" })}
+            <time dateTime={article.publishedAt}>
+              {format.dateTime(new Date(article.publishedAt), { dateStyle: "medium" })}
             </time>
           </>
         )}

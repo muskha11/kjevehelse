@@ -197,7 +197,8 @@
     "newRegistration": "{name} har registrert seg og venter på godkjenning.",
     "accountApproved": "Kontoen din er godkjent.",
     "accountRejected": "Registreringen din ble ikke godkjent.",
-    "profileChangesPending": "{name} har endret opplysninger som må godkjennes."
+    "profileChangesPending": "{name} har endret opplysninger som må godkjennes.",
+    "newContactMessage": "Ny melding fra {name}: {subject}"
   },
   "account": {
     "twoFactorEnabledShort": "tofaktorinnlogging er slått på",
@@ -426,5 +427,131 @@
     "previous": "Forrige",
     "next": "Neste",
     "page": "Side {page} av {total}"
+  },
+  "content": {
+    "callout": {
+      "info": "Til informasjon",
+      "warning": "Viktig",
+      "tip": "Tips"
+    },
+    "citationLabel": "Kilde {n}",
+    "tableRegion": "Tabell (kan rulles sideveis)",
+    "embed": {
+      "notice": "Videoen ligger hos {provider}. Når du spiller den av, kan {provider} lagre informasjonskapsler og se IP-adressen din.",
+      "load": "Vis video fra {provider}",
+      "remember": "Husk valget på denne enheten"
+    },
+    "toc": "Innhold på siden",
+    "reviewed": "Sist faglig oppdatert <time>{date}</time>",
+    "reviewedBy": "Faglig gjennomgått av {name}",
+    "notReviewedYet": "Ikke faglig gjennomgått ennå",
+    "references": "Kilder",
+    "backToText": "Tilbake til teksten",
+    "doi": "DOI",
+    "pubmed": "PubMed",
+    "writtenBy": "Skrevet av",
+    "aboutAuthor": "Om forfatteren",
+    "disclosure": "Interesseerklæring",
+    "print": "Skriv ut",
+    "copyLink": "Kopier lenke",
+    "linkCopied": "Lenken er kopiert.",
+    "related": "Les også",
+    "tags": "Emner",
+    "category": "Kategori",
+    "lastUpdated": "Sist endret <time>{date}</time>",
+    "published": "Publisert <time>{date}</time>"
+  },
+  "feedback": {
+    "question": "Var denne siden nyttig?",
+    "yes": "Ja",
+    "no": "Nei",
+    "thanks": "Takk for tilbakemeldingen!",
+    "already": "Du har allerede gitt tilbakemelding på denne siden."
+  },
+  "knowledge": {
+    "title": "Kunnskapssenter",
+    "lead": "Grunnleggende, faglig gjennomgått informasjon om kjeveleddsplager – fra symptomer og årsaker til behandling og egenbehandling.",
+    "empty": "Kunnskapssenteret er under arbeid."
+  },
+  "articles": {
+    "title": "Artikler",
+    "lead": "Fagartikler om kjeve, tyggemuskler og hodepine – skrevet av godkjente fagpersoner og gjennomgått før publisering.",
+    "searchLabel": "Søk i artikler",
+    "category": "Kategori",
+    "allCategories": "Alle kategorier",
+    "sort": "Sortering",
+    "sortNewest": "Nyeste først",
+    "sortPopular": "Mest lest",
+    "sortUpdated": "Sist faglig oppdatert",
+    "apply": "Vis artikler",
+    "reset": "Nullstill",
+    "empty": "Ingen artikler passer valgene dine.",
+    "count": "{count, plural, one {# artikkel} other {# artikler}}",
+    "categoryLead": "Artikler i kategorien {name}.",
+    "tagLead": "Artikler om {name}.",
+    "tag": "Emne"
+  },
+  "directory": {
+    "title": "Fagpersoner",
+    "lead": "Godkjente fagpersoner som skriver for KjeveHelse. Alle er kontrollert mot Helsepersonellregisteret eller tilsvarende dokumentasjon.",
+    "searchLabel": "Navn, klinikk eller sted",
+    "profession": "Yrke",
+    "allProfessions": "Alle yrker",
+    "apply": "Vis fagpersoner",
+    "reset": "Nullstill",
+    "empty": "Ingen fagpersoner passer valgene dine.",
+    "count": "{count, plural, one {# fagperson} other {# fagpersoner}}",
+    "verified": "Godkjent fagperson",
+    "hpr": "HPR-nummer",
+    "hprCheck": "Kontroller i Helsepersonellregisteret",
+    "workplace": "Arbeidssted",
+    "clinic": "Klinikk",
+    "specialties": "Fagområder",
+    "languages": "Språk",
+    "experience": "{years, plural, one {# års erfaring} other {# års erfaring}}",
+    "education": "Utdanning",
+    "website": "Nettside",
+    "booking": "Bestill time",
+    "links": "Lenker",
+    "articlesBy": "Artikler av {name}",
+    "noArticles": "{name} har ikke publisert artikler ennå.",
+    "notice": "KjeveHelse anbefaler ikke enkeltbehandlere. Profilene skrives av fagpersonene selv; vi har kontrollert at de er autorisert helsepersonell.",
+    "viewProfile": "Se profilen til {name}"
+  },
+  "faqPage": {
+    "title": "Spørsmål og svar",
+    "lead": "Korte svar på det mange lurer på om kjevesmerter og kjeveleddsplager.",
+    "empty": "Det er ingen publiserte spørsmål ennå.",
+    "more": "Fant du ikke svaret? <link>Søk i hele nettstedet</link> eller <contact>kontakt oss</contact>."
+  },
+  "search": {
+    "title": "Søk",
+    "label": "Hva leter du etter?",
+    "submit": "Søk",
+    "prompt": "Skriv inn ett eller flere ord, for eksempel «klikking i kjeven».",
+    "results": "{count, plural, =0 {Ingen treff} one {# treff} other {# treff}} for «{q}»",
+    "empty": "Prøv færre eller andre ord, eller se i <link>kunnskapssenteret</link>.",
+    "typeArticle": "Artikkel",
+    "typeTopic": "Kunnskapssenter",
+    "typePage": "Side",
+    "typeFaq": "Spørsmål og svar",
+    "suggestions": "Forslag",
+    "tooShort": "Skriv minst to tegn."
+  },
+  "contact": {
+    "title": "Kontakt oss",
+    "lead": "Har du spørsmål om nettstedet, innholdet eller personvern? Send oss en melding.",
+    "healthWarning": "Ikke skriv helseopplysninger om deg selv eller andre. Vi kan ikke gi personlige medisinske råd – kontakt tannlege eller lege for det.",
+    "name": "Navn",
+    "email": "E-postadresse",
+    "subject": "Emne",
+    "message": "Melding",
+    "submit": "Send melding",
+    "success": "Takk! Vi har mottatt meldingen din og svarer så snart vi kan.",
+    "privacy": "Vi bruker opplysningene bare til å svare deg, og sletter meldingen etter 12 måneder. <link>Les personvernerklæringen</link>.",
+    "messageTooShort": "Meldingen må ha minst 10 tegn."
+  },
+  "professionalsSection": {
+    "cta": "Se alle fagpersoner"
   }
 }

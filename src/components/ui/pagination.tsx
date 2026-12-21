@@ -1,6 +1,8 @@
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
+import { dynamicRoute } from "@/lib/route";
+
 /** Server-rendered pagination that preserves the other query parameters. */
 export async function Pagination({
   page,
@@ -27,7 +29,7 @@ export async function Pagination({
   return (
     <nav aria-label={t("a11y.pagination")} className="mt-6 flex items-center justify-between gap-4">
       {page > 1 ? (
-        <Link href={href(page - 1)} className={linkClass} rel="prev">
+        <Link href={dynamicRoute(href(page - 1))} className={linkClass} rel="prev">
           ← {t("pagination.previous")}
         </Link>
       ) : (
@@ -37,7 +39,7 @@ export async function Pagination({
         {t("pagination.page", { page, total: totalPages })}
       </span>
       {page < totalPages ? (
-        <Link href={href(page + 1)} className={linkClass} rel="next">
+        <Link href={dynamicRoute(href(page + 1))} className={linkClass} rel="next">
           {t("pagination.next")} →
         </Link>
       ) : (

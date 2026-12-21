@@ -1,11 +1,13 @@
 "use server";
 
 import { isAPIError } from "better-auth/api";
+import type { Route } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 
 import { env } from "@/env";
 import { echoValues, fieldErrorsFrom, type FormState } from "@/lib/form-state";
+import { dynamicRoute } from "@/lib/route";
 import {
   forgotPasswordSchema,
   loginSchema,
@@ -39,8 +41,9 @@ function errorCode(err: unknown): string | undefined {
   return body?.code;
 }
 
-async function landingFor(next: string | undefined): Promise<string> {
-  if (next) return next;
+/** `next` has passed nextPathSchema, so it is a same-site path. */
+async function landingFor(next: string | undefined): Promise<Route> {
+  if (next) return dynamicRoute(next);
   const user = await getCurrentUser();
   return user && isStaff(user) ? "/admin" : "/dashboard";
 }

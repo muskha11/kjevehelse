@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { dynamicRoute } from "@/lib/route";
 import { cn } from "@/lib/utils";
 
 export type SideNavItem = { href: string; label: string; exact?: boolean };
@@ -19,7 +20,7 @@ export function SideNav({ items, label }: { items: SideNavItem[]; label: string 
           return (
             <li key={item.href} className="shrink-0">
               <Link
-                href={item.href}
+                href={dynamicRoute(item.href)}
                 aria-current={active ? "page" : undefined}
                 className={cn(
                   "flex min-h-11 items-center rounded-lg px-3 text-sm font-medium whitespace-nowrap text-foreground no-underline hover:bg-muted",
