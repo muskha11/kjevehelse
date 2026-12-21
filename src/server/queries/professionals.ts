@@ -94,15 +94,26 @@ export async function listProfessionals(params: {
 }
 
 /** Homepage teaser: professionals with the most published articles first. */
+/** Admin-picked professionals (by user id, in that order) first, then the most active ones. */
 export const getFeaturedProfessionals = unstable_cache(
-  async (limit: number) => {
-    const rows = await db.professionalProfile.findMany({
-      where: publicProfileWhere,
-      orderBy: [{ user: { articles: { _count: "desc" } } }, { createdAt: "asc" }],
-      take: limit,
-      select: cardSelectProfile,
-    });
-    return toCards(rows);
+  async (limit: number, pickedUserIds: string[] = []) => {
+    const picked = pickedUserIds.length
+      ? await db.professionalProfile.findMany({
+          where: { ...publicProfileWhere, userId: { in: pickedUserIds } },
+          select: { ...cardSelectProfile, userId: true },
+        })
+      : [];
+    picked.sort((a, b) => pickedUserIds.indexOf(a.userId) - pickedUserIds.indexOf(b.userId));
+    const rest =
+      picked.length < limit
+        ? await db.professionalProfile.findMany({
+            where: { ...publicProfileWhere, userId: { notIn: picked.map((p) => p.userId) } },
+            orderBy: [{ user: { articles: { _count: "desc" } } }, { createdAt: "asc" }],
+            take: limit - picked.length,
+            select: { ...cardSelectProfile, userId: true },
+          })
+        : [];
+    return toCards([...picked, ...rest].slice(0, limit));
   },
   ["featured-professionals"],
   { tags: [TAGS.professionals], revalidate: 3600 },

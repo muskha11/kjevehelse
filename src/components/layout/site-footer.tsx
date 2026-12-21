@@ -3,7 +3,7 @@ import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
 import type { SiteSettings } from "@/lib/settings";
-import { route } from "@/lib/route";
+import { dynamicRoute, route } from "@/lib/route";
 import { TOPICS } from "@/lib/topics";
 
 import { ExternalLink } from "../content/external-link";
@@ -38,6 +38,8 @@ export async function SiteFooter({ site }: { site: SiteSettings }) {
     { href: route("/informasjonskapsler"), label: t("footer.cookies") },
     { href: route("/tilgjengelighet"), label: t("footer.accessibility") },
     { href: route("/ansvarsfraskrivelse"), label: t("footer.disclaimer") },
+    // Extra links an administrator added under Innstillinger.
+    ...site.footerLinks.map((l) => ({ href: dynamicRoute(l.href), label: l.label })),
   ];
 
   const columns = [

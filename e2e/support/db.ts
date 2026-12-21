@@ -139,3 +139,26 @@ export async function getArticle(id: string) {
 export async function makeScheduleDue(id: string) {
   await db.article.update({ where: { id }, data: { scheduledAt: new Date(Date.now() - 1000) } });
 }
+
+export async function createContactMessage(subject: string) {
+  return db.contactMessage.create({
+    data: {
+      name: "E2E Avsender",
+      email: "e2e-inbox@example.test",
+      subject,
+      message: "Hei, dette er en testmelding fra E2E.",
+    },
+  });
+}
+
+export async function getContactMessage(id: string) {
+  return db.contactMessage.findUnique({ where: { id } });
+}
+
+export async function getRedirect(fromPath: string) {
+  return db.redirect.findUnique({ where: { fromPath } });
+}
+
+export async function getUser(id: string) {
+  return db.user.findUniqueOrThrow({ where: { id }, select: { role: true } });
+}

@@ -19,14 +19,16 @@ import { getFeaturedProfessionals } from "@/server/queries/professionals";
 import { getSettings } from "@/server/settings";
 
 export default async function HomePage() {
-  const [home, t, latest, faq, professionals] = await Promise.all([
+  const [home, t, latest, faq] = await Promise.all([
     getSettings("homepage"),
     getTranslations(),
     getLatestArticles(6),
     getFaqTeaser(4),
-    getFeaturedProfessionals(3),
   ]);
-  const featured = await getArticlesByIds(home.featuredArticleIds);
+  const [featured, professionals] = await Promise.all([
+    getArticlesByIds(home.featuredArticleIds),
+    getFeaturedProfessionals(3, home.featuredProfessionalIds),
+  ]);
 
   const sections: Record<HomeSectionId, React.ReactNode> = {
     quickLinks: (

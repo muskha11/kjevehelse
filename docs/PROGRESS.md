@@ -9,8 +9,8 @@
 | 2 Auth & RBAC        | ✅ done (2026-12-21)     |
 | 3 Public site        | ✅ done (2026-12-21)     |
 | 4 Editor & media     | ✅ done (2026-12-21)     |
-| 5 Moderation & admin | ⏳ next                  |
-| 6 Hardening & launch | ⏳                       |
+| 5 Moderation & admin | ✅ done (2026-12-21)     |
+| 6 Hardening & launch | ⏳ next                  |
 
 ## Phase 1 – Foundation (done)
 
@@ -134,6 +134,39 @@ SVG, oversize and foreign origins; HTML disguised as JPEG is refused; a presigne
 size; library upload/alt/delete with in-use guard; profile pending changes approved by an admin with 2FA.
 Real files through the worker: rotated JPEG, MOV with GPS tag (stripped), VTT, SVG (refused).
 
+## Phase 5 – Moderation & admin (done)
+
+- **Workflow** (`src/lib/workflow.ts`, `src/server/articles/review.ts`, D22): review queue with filters,
+  counts, search, bulk unpublish/feature and CSV export (`/admin/artikler`). Review page
+  (`/admin/artikler/[id]`) with submission checklist, block-level diff against the live version,
+  comment thread shared with the author, decision panel, revision history with restore, and timeline.
+  Authors get in-app notifications and emails (changes requested, rejected, published). Scheduled
+  publishing runs in the worker every minute (Oslo time in the form, UTC in the database).
+- **Inbox** (`/admin/meldinger`): status filters, bulk read/archive/spam/delete, reply by email,
+  retention job (D28). **Spam filter** (`/admin/spamfilter`): banned words.
+- **Redirects** (`/admin/viderekoblinger`, D23): validated (no loops, chains or reserved paths), applied
+  in `proxy.ts`, hit counter; automatic on slug changes of live pages, categories and tags.
+- **Pages** (`/admin/sider`, D24): topic and static pages with the shared rich editor, revisions, restore,
+  publish/unpublish, delete-if-never-published, reserved slugs, topic icons, medical review stamp.
+- **FAQ** (`/admin/faq`), **categories and tags** (`/admin/kategorier`, D25).
+- **Homepage CMS** (`/admin/forside`): hero, section order/visibility, texts, featured articles and
+  professionals (admin picks first, most active fill the rest).
+- **Users** (`/admin/brukere`): filters, search, CSV (audited), role change (not self, never the last
+  admin, signs the user out), suspend/reactivate, per-user activity.
+- **Settings** (`/admin/innstillinger`): site, contact, links, announcement bar, registration, maintenance
+  mode (staff and sign-in pages stay reachable), upload limits.
+- **Audit log** (`/admin/logg`): filters (action prefix, actor, target, Oslo date range), pagination,
+  CSV export (itself audited). Admin overview shows articles to review and new messages.
+- Form fields take an `idPrefix`, so several forms with the same field names can share a page.
+
+Verified: `typecheck` ✅ · `lint` ✅ · `test` 83/83 ✅ · `build` ✅ · `test:e2e` 70 passed (16 desktop-only tests skipped on
+mobile) ✅ — including:
+submit → changes requested → resubmit → approve → publish → visible publicly and in search → unpublish →
+404 → republish; scheduled publishing through the worker; static page create → publish → slug change →
+automatic redirect served by the proxy → unpublish → 404; FAQ hidden until published; inbox delete; spam
+word; manual redirect keeps the query string; announcement bar; role change audited; editors get 403 on
+user admin.
+
 ## Local environment notes
 
 - Dev machine has no Docker. Per owner's choice, Postgres 17, MinIO, Mailpit and ffmpeg run as Homebrew
@@ -143,7 +176,15 @@ Real files through the worker: rotated JPEG, MOV with GPS tag (stripped), VTT, S
 
 ## Known issues / deferred
 
-- Redirects (`Redirect` table) are applied in phase 5 together with their admin screen.
+- One full E2E run had four timeouts/a transient contrast hit under load (media library, public list
+  pages); they passed on rerun alone and in the next full run. Watch for flakiness in CI.
+- `/admin/e-postmaler` is not built: email templates stay in code (D26). No impersonation (D27).
+- Media library for staff is `/dashboard/media?visning=alle` (linked from the admin menu) rather than a
+  separate `/admin/media`.
+- Removed two settings nothing read (cookie notice texts, hero image). Cookie and embed-consent wording
+  lives in `messages/nb.json` (D9).
+- `/admin/eksport` (GDPR export/deletion tooling) moves to phase 6 with the rest of the GDPR work;
+  per-list CSV exports exist for articles, users and the audit log.
 - HLS video output (optional flag in the plan) is not implemented; MP4 at 720p/1080p is served.
 - ClamAV has not run on this machine (not installed via Homebrew); the clamd client is unit-tested and
   `CLAMAV_ENABLED=true` is enforced for deployed environments. Verify with the EICAR file in staging.

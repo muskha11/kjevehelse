@@ -52,7 +52,6 @@ export const homepageSettingsSchema = z.object({
     lead: z.string().max(400),
     ctaLabel: z.string().max(60),
     ctaHref: internalOrHttpUrl,
-    imageMediaId: z.string().optional(),
   }),
   sections: z
     .array(z.object({ id: z.enum(HOME_SECTIONS), visible: z.boolean() }))
@@ -83,13 +82,6 @@ export const uploadSettingsSchema = z.object({
   userQuotaMb: z.number().int().min(50).max(100_000),
 });
 export type UploadSettings = z.infer<typeof uploadSettingsSchema>;
-
-export const cookieSettingsSchema = z.object({
-  bannerTitle: z.string().max(120),
-  bannerBody: z.string().max(800),
-  embedNotice: z.string().max(400),
-});
-export type CookieSettings = z.infer<typeof cookieSettingsSchema>;
 
 const h = messages.home;
 
@@ -127,20 +119,12 @@ export const SETTINGS_DEFAULTS = {
     documentMaxMb: 10,
     userQuotaMb: 2048,
   } satisfies UploadSettings,
-  cookies: {
-    bannerTitle: "Informasjonskapsler",
-    bannerBody:
-      "Vi bruker bare nødvendige informasjonskapsler for innlogging og for å huske valgene dine. Vi bruker ikke sporing eller annonsering.",
-    embedNotice:
-      "Videoen lastes fra en ekstern tjeneste som kan sette informasjonskapsler og registrere IP-adressen din. Klikk for å laste den.",
-  } satisfies CookieSettings,
 };
 
 export const SETTINGS_SCHEMAS = {
   site: siteSettingsSchema,
   homepage: homepageSettingsSchema,
   uploads: uploadSettingsSchema,
-  cookies: cookieSettingsSchema,
 } as const;
 
 export type SettingsKey = keyof typeof SETTINGS_SCHEMAS;

@@ -87,3 +87,40 @@ videos. Cost: the private bucket needs CORS (origin, PUT, expose ETag) – part 
 **D21 – Jobs run on pg-boss in the main Postgres.** No Redis to operate; jobs are transactional with
 the data they concern and survive restarts. The app only enqueues; the worker owns schedules and
 maintenance. If enqueueing fails the upload stays in SCANNING and the 5-minute sweep picks it up.
+
+**D22 – Editorial workflow is an explicit state machine.** `src/lib/workflow.ts` is the single table of
+allowed transitions (start review, request changes, approve, publish, schedule, unschedule, reject,
+unpublish, republish); the server checks it inside a transaction guarded on the expected status, so two
+reviewers cannot act on stale state. Only `ADMIN`/`EDITOR` with 2FA can publish. Rejecting or requesting
+changes needs a message, which becomes a comment the author sees. Rejecting a new revision of a live
+article keeps the live version (D17). Scheduled publishing runs in the worker every minute; the article
+must already be approved.
+
+**D23 – Redirects are applied in the proxy from an in-memory map.** The proxy must not wait on the
+database, so it keeps the redirect table in memory, refreshed from an internal endpoint every 60 s in
+the background. Admin changes therefore take effect within a minute. Hits are counted after the
+response (`waitUntil`). Moving a published page, category or tag creates `old → new` automatically,
+retargets existing redirects instead of chaining them, and drops a redirect away from the new address.
+
+**D24 – Pages and FAQ are edited directly by staff, with revisions.** Pages (topic and static) have no
+review queue: only staff with 2FA can edit them, every save with changed text creates a revision, and
+"publish" points the page at a revision. Restoring copies an old revision as a new one. Topic pages get
+a "medically reviewed" date and name only when the editor ticks the box on publish. FAQ answers use the
+restricted rich-text schema (no headings, tables, media or citations).
+
+**D25 – Categories and tags take effect immediately.** They are site structure, not article text, so
+they are not part of article revisions or review. Categories in use cannot be deleted; deleting a tag
+removes it from articles.
+
+**D26 – Email templates stay in code.** The plan listed `/admin/e-postmaler`. Editable templates would
+add a template language, escaping rules and a preview to the attack surface for text that rarely
+changes. Emails are built in `src/server/mail/messages.ts` with all wording in `messages/nb.json`, so
+copy changes are a reviewed code change.
+
+**D27 – No impersonation.** `user:impersonate` exists in the policy but no UI uses it. Acting as another
+user would let staff see and change data in someone else's name; support is handled from the admin
+screens instead. Revisit only with a separate audit trail and the user's consent.
+
+**D28 – Contact messages are deleted after 12 months.** A daily worker job removes older messages and
+writes an audit entry with the count. Staff are told in the inbox that messages may contain health
+details and should not be copied elsewhere.
