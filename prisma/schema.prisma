@@ -1,0 +1,662 @@
+// KjeveHelse data model. See docs/PLAN.md §2 for the ERD and rules.
+// Table names are snake_case; Prisma model/field names are camelCase.
+
+generator client {
+  provider        = "prisma-client"
+  output          = "../src/generated/prisma"
+  moduleFormat    = "esm"
+  previewFeatures = ["postgresqlExtensions"]
+}
+
+datasource db {
+  provider   = "postgresql"
+  extensions = [unaccent, pg_trgm, citext]
+}
+
+// ---------------------------------------------------------------------------
+// Auth (Better Auth core tables + 2FA plugin) and accounts
+// ---------------------------------------------------------------------------
+
+enum Role {
+  ADMIN
+  EDITOR
+  DENTIST
+  PENDING_PROFESSIONAL
+}
+
+enum AccountStatus {
+  PENDING
+  APPROVED
+  REJECTED
+  SUSPENDED
+}
+
+model User {
+  id               String        @id
+  name             String
+  email            String        @unique @db.Citext
+  emailVerified    Boolean       @default(false)
+  image            String?
+  role             Role          @default(PENDING_PROFESSIONAL)
+  status           AccountStatus @default(PENDING)
+  statusReason     String?
+  twoFactorEnabled Boolean       @default(false)
+  /// Set when the account is deleted; personal fields are anonymised at the same time.
+  deletedAt        DateTime?
+  createdAt        DateTime      @default(now())
+  updatedAt        DateTime      @updatedAt
+
+  sessions      Session[]
+  accounts      Account[]
+  twoFactors    TwoFactor[]
+  profile       ProfessionalProfile?
+  articles      Article[]            @relation("ArticleAuthor")
+  reviewed      Article[]            @relation("ArticleReviewer")
+  revisions     ArticleRevision[]
+  comments      ArticleComment[]
+  articleEvents ArticleEvent[]
+  media         Media[]
+  notifications Notification[]
+  auditLogs     AuditLog[]
+  pageRevisions PageRevision[]
+
+  @@index([role, status])
+  @@index([createdAt])
+  @@map("user")
+}
+
+model Session {
+  id             String   @id
+  token          String   @unique
+  expiresAt      DateTime
+  ipAddress      String?
+  userAgent      String?
+  /// Read-only "view as" by an admin; set by our impersonation flow, never by the user.
+  impersonatedBy String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  userId         String
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("session")
+}
+
+model Account {
+  id                    String    @id
+  accountId             String
+  providerId            String
+  userId                String
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+
+  @@index([userId])
+  @@map("account")
+}
+
+model Verification {
+  id         String   @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([identifier])
+  @@map("verification")
+}
+
+model TwoFactor {
+  id          String @id
+  secret      String
+  backupCodes String
+  userId      String
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("two_factor")
+}
+
+// ---------------------------------------------------------------------------
+// Professionals
+// ---------------------------------------------------------------------------
+
+enum Profession {
+  TANNLEGE
+  KJEVEORTOPED
+  ORAL_KIRURG
+  TANNPLEIER
+  FYSIOTERAPEUT
+  LEGE
+  ANNET
+}
+
+enum ProfileReviewState {
+  /// Live profile equals approved data.
+  APPROVED
+  /// Credential fields changed and await admin approval (see pendingChanges).
+  CHANGES_PENDING
+}
+
+model ProfessionalProfile {
+  userId          String             @id
+  user            User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  slug            String             @unique
+  profession      Profession
+  professionOther String?
+  hprNumber       String?
+  authorization   String?
+  title           String?
+  workplace       String?
+  city            String?
+  county          String?
+  /// TipTap JSON (restricted schema: paragraphs, bold/italic, lists, links).
+  bio             Json?
+  education       String?
+  specialties     String[]
+  yearsExperience Int?
+  clinicName      String?
+  clinicAddress   String?
+  website         String?
+  bookingUrl      String?
+  languages       String[]
+  /// [{ label, url }]
+  links           Json               @default("[]")
+  photoId         String?
+  photo           Media?             @relation("ProfilePhoto", fields: [photoId], references: [id], onDelete: SetNull)
+  visible         Boolean            @default(true)
+  reviewState     ProfileReviewState @default(APPROVED)
+  /// Credential-field changes awaiting approval (see DECISIONS D6).
+  pendingChanges  Json?
+  termsAcceptedAt DateTime
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+
+  documents ProfessionalDocument[]
+
+  @@index([city])
+  @@index([county])
+  @@index([profession])
+  @@map("professional_profile")
+}
+
+model ProfessionalDocument {
+  id        String              @id @default(cuid())
+  profileId String
+  profile   ProfessionalProfile @relation(fields: [profileId], references: [userId], onDelete: Cascade)
+  mediaId   String              @unique
+  media     Media               @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  label     String
+  createdAt DateTime            @default(now())
+
+  @@map("professional_document")
+}
+
+// ---------------------------------------------------------------------------
+// Articles
+// ---------------------------------------------------------------------------
+
+enum ArticleStatus {
+  DRAFT
+  SUBMITTED
+  IN_REVIEW
+  CHANGES_REQUESTED
+  APPROVED
+  PUBLISHED
+  REJECTED
+  ARCHIVED
+}
+
+model Category {
+  id             String    @id @default(cuid())
+  slug           String    @unique
+  name           String
+  description    String?
+  seoTitle       String?
+  seoDescription String?
+  sortOrder      Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  articles       Article[]
+
+  @@index([sortOrder])
+  @@map("category")
+}
+
+model Tag {
+  id             String       @id @default(cuid())
+  slug           String       @unique
+  name           String
+  description    String?
+  seoTitle       String?
+  seoDescription String?
+  createdAt      DateTime     @default(now())
+  articles       ArticleTag[]
+
+  @@map("tag")
+}
+
+model Article {
+  id                  String                   @id @default(cuid())
+  slug                String                   @unique
+  authorId            String
+  author              User                     @relation("ArticleAuthor", fields: [authorId], references: [id])
+  categoryId          String?
+  category            Category?                @relation(fields: [categoryId], references: [id], onDelete: SetNull)
+  status              ArticleStatus            @default(DRAFT)
+  /// Revision the author is editing (or that is under review).
+  draftRevisionId     String?                  @unique
+  draftRevision       ArticleRevision?         @relation("DraftRevision", fields: [draftRevisionId], references: [id], onDelete: SetNull)
+  /// Revision the public sees. Stays live while a newer draft is reviewed.
+  publishedRevisionId String?                  @unique
+  publishedRevision   ArticleRevision?         @relation("PublishedRevision", fields: [publishedRevisionId], references: [id], onDelete: SetNull)
+  publishedAt         DateTime?
+  scheduledAt         DateTime?
+  /// "Sist faglig oppdatert" – set when an admin approves a revision.
+  medicallyReviewedAt DateTime?
+  reviewedById        String?
+  reviewedBy          User?                    @relation("ArticleReviewer", fields: [reviewedById], references: [id], onDelete: SetNull)
+  featured            Boolean                  @default(false)
+  pinned              Boolean                  @default(false)
+  viewCount           Int                      @default(0)
+  helpfulYes          Int                      @default(0)
+  helpfulNo           Int                      @default(0)
+  /// Maintained in the publish transaction from the published revision (see SearchService).
+  searchVector        Unsupported("tsvector")?
+  /// Plain text of the published revision, for trigram suggestions and snippets.
+  searchText          String?
+  createdAt           DateTime                 @default(now())
+  updatedAt           DateTime                 @updatedAt
+
+  revisions ArticleRevision[] @relation("ArticleRevisions")
+  tags      ArticleTag[]
+  events    ArticleEvent[]
+  comments  ArticleComment[]
+
+  @@index([status, publishedAt(sort: Desc)])
+  @@index([authorId, status])
+  @@index([categoryId, status])
+  @@index([featured, status])
+  @@index([viewCount(sort: Desc)])
+  @@index([searchVector], type: Gin)
+  @@index([searchText(ops: raw("gin_trgm_ops"))], type: Gin, map: "article_searchText_trgm_idx")
+  @@map("article")
+}
+
+model ArticleTag {
+  articleId String
+  article   Article @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  tagId     String
+  tag       Tag     @relation(fields: [tagId], references: [id], onDelete: Cascade)
+
+  @@id([articleId, tagId])
+  @@index([tagId])
+  @@map("article_tag")
+}
+
+model ArticleRevision {
+  id               String    @id @default(cuid())
+  articleId        String
+  article          Article   @relation("ArticleRevisions", fields: [articleId], references: [id], onDelete: Cascade)
+  version          Int
+  title            String
+  summary          String
+  /// TipTap JSON validated by src/lib/editor/schema.ts
+  content          Json
+  /// Conflict-of-interest / disclosure statement.
+  disclosure       String?
+  rightsConfirmed  Boolean   @default(false)
+  consentConfirmed Boolean   @default(false)
+  wordCount        Int       @default(0)
+  /// Immutable once submitted.
+  lockedAt         DateTime?
+  createdById      String
+  createdBy        User      @relation(fields: [createdById], references: [id])
+  createdAt        DateTime  @default(now())
+  updatedAt        DateTime  @updatedAt
+
+  references  Reference[]
+  mediaUsages MediaUsage[]
+  draftOf     Article?     @relation("DraftRevision")
+  publishedOf Article?     @relation("PublishedRevision")
+
+  @@unique([articleId, version])
+  @@map("article_revision")
+}
+
+model Reference {
+  id         String          @id @default(cuid())
+  revisionId String
+  revision   ArticleRevision @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  /// Stable key used by inline citation nodes.
+  key        String
+  authors    String
+  title      String
+  journal    String?
+  year       Int?
+  volume     String?
+  issue      String?
+  pages      String?
+  doi        String?
+  pmid       String?
+  url        String?
+
+  @@unique([revisionId, key])
+  @@map("reference")
+}
+
+model ArticleEvent {
+  id         String         @id @default(cuid())
+  articleId  String
+  article    Article        @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  actorId    String?
+  actor      User?          @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  from       ArticleStatus?
+  to         ArticleStatus
+  message    String?
+  revisionId String?
+  createdAt  DateTime       @default(now())
+
+  @@index([articleId, createdAt])
+  @@map("article_event")
+}
+
+model ArticleComment {
+  id         String   @id @default(cuid())
+  articleId  String
+  article    Article  @relation(fields: [articleId], references: [id], onDelete: Cascade)
+  revisionId String?
+  authorId   String
+  author     User     @relation(fields: [authorId], references: [id])
+  body       String
+  createdAt  DateTime @default(now())
+
+  @@index([articleId, createdAt])
+  @@map("article_comment")
+}
+
+// ---------------------------------------------------------------------------
+// Media
+// ---------------------------------------------------------------------------
+
+enum MediaKind {
+  IMAGE
+  VIDEO
+  CAPTION
+  DOCUMENT
+}
+
+enum MediaStatus {
+  UPLOADING
+  SCANNING
+  PROCESSING
+  READY
+  QUARANTINED
+  FAILED
+}
+
+model Media {
+  id           String      @id @default(cuid())
+  ownerId      String
+  owner        User        @relation(fields: [ownerId], references: [id])
+  kind         MediaKind
+  status       MediaStatus @default(UPLOADING)
+  /// Key in the private bucket.
+  originalKey  String      @unique
+  originalName String
+  mime         String
+  size         BigInt
+  sha256       String?
+  width        Int?
+  height       Int?
+  durationSec  Float?
+  /// Default alt text; editor nodes may override per usage.
+  alt          String?
+  /// { images: [{ width, format, key }], video: [{ height, key }], poster, hls }
+  variants     Json?
+  blurDataUrl  String?
+  error        String?
+  /// Multipart upload id while UPLOADING (video).
+  uploadId     String?
+  createdAt    DateTime    @default(now())
+  updatedAt    DateTime    @updatedAt
+
+  usages        MediaUsage[]
+  profilePhotos ProfessionalProfile[] @relation("ProfilePhoto")
+  document      ProfessionalDocument?
+
+  @@index([ownerId, createdAt(sort: Desc)])
+  @@index([kind, status])
+  @@index([sha256])
+  @@map("media")
+}
+
+model MediaUsage {
+  id             String           @id @default(cuid())
+  mediaId        String
+  media          Media            @relation(fields: [mediaId], references: [id], onDelete: Cascade)
+  revisionId     String?
+  revision       ArticleRevision? @relation(fields: [revisionId], references: [id], onDelete: Cascade)
+  pageRevisionId String?
+  pageRevision   PageRevision?    @relation(fields: [pageRevisionId], references: [id], onDelete: Cascade)
+
+  @@unique([mediaId, revisionId])
+  @@unique([mediaId, pageRevisionId])
+  @@index([revisionId])
+  @@index([pageRevisionId])
+  @@map("media_usage")
+}
+
+// ---------------------------------------------------------------------------
+// CMS: pages, FAQ, settings
+// ---------------------------------------------------------------------------
+
+enum PageKind {
+  TOPIC
+  STATIC
+}
+
+enum PageStatus {
+  DRAFT
+  NEEDS_REVIEW
+  PUBLISHED
+}
+
+model Page {
+  id                  String        @id @default(cuid())
+  slug                String        @unique
+  kind                PageKind
+  status              PageStatus    @default(DRAFT)
+  sortOrder           Int           @default(0)
+  /// Lucide icon name for topic tiles.
+  icon                String?
+  publishedRevisionId String?       @unique
+  publishedRevision   PageRevision? @relation("PublishedPageRevision", fields: [publishedRevisionId], references: [id], onDelete: SetNull)
+  medicallyReviewedAt DateTime?
+  reviewedByName      String?
+  createdAt           DateTime      @default(now())
+  updatedAt           DateTime      @updatedAt
+
+  revisions PageRevision[] @relation("PageRevisions")
+
+  @@index([kind, sortOrder])
+  @@map("page")
+}
+
+model PageRevision {
+  id             String   @id @default(cuid())
+  pageId         String
+  page           Page     @relation("PageRevisions", fields: [pageId], references: [id], onDelete: Cascade)
+  version        Int
+  title          String
+  summary        String
+  content        Json
+  seoTitle       String?
+  seoDescription String?
+  createdById    String?
+  createdBy      User?    @relation(fields: [createdById], references: [id], onDelete: SetNull)
+  createdAt      DateTime @default(now())
+
+  publishedOf Page?        @relation("PublishedPageRevision")
+  mediaUsages MediaUsage[]
+
+  @@unique([pageId, version])
+  @@map("page_revision")
+}
+
+model FaqCategory {
+  id        String    @id @default(cuid())
+  slug      String    @unique
+  name      String
+  sortOrder Int       @default(0)
+  items     FaqItem[]
+
+  @@map("faq_category")
+}
+
+model FaqItem {
+  id         String      @id @default(cuid())
+  categoryId String
+  category   FaqCategory @relation(fields: [categoryId], references: [id], onDelete: Cascade)
+  question   String
+  /// TipTap JSON (restricted schema).
+  answer     Json
+  /// Plain text of the answer for search and FAQPage JSON-LD.
+  answerText String
+  published  Boolean     @default(false)
+  sortOrder  Int         @default(0)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @updatedAt
+
+  @@index([categoryId, sortOrder])
+  @@map("faq_item")
+}
+
+/// Typed JSON settings documents keyed by name: site, homepage, uploads, cookies.
+/// Shapes are defined and validated in src/lib/settings.ts.
+model SiteSetting {
+  key       String   @id
+  value     Json
+  updatedAt DateTime @updatedAt
+  updatedBy String?
+
+  @@map("site_setting")
+}
+
+// ---------------------------------------------------------------------------
+// Inbox, notifications, audit, ops
+// ---------------------------------------------------------------------------
+
+enum ContactStatus {
+  NEW
+  READ
+  REPLIED
+  ARCHIVED
+  SPAM
+}
+
+model ContactMessage {
+  id        String        @id @default(cuid())
+  name      String
+  email     String
+  subject   String
+  message   String
+  status    ContactStatus @default(NEW)
+  createdAt DateTime      @default(now())
+  updatedAt DateTime      @updatedAt
+
+  @@index([status, createdAt(sort: Desc)])
+  @@map("contact_message")
+}
+
+model Notification {
+  id        String    @id @default(cuid())
+  userId    String
+  user      User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type      String
+  /// Interpolation values for the message key `notifications.<type>`.
+  data      Json      @default("{}")
+  href      String?
+  readAt    DateTime?
+  createdAt DateTime  @default(now())
+
+  @@index([userId, readAt, createdAt(sort: Desc)])
+  @@map("notification")
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id], onDelete: SetNull)
+  /// Denormalised so the log survives user anonymisation.
+  actorEmail String?
+  action     String
+  targetType String
+  targetId   String?
+  before     Json?
+  after      Json?
+  ip         String?
+  createdAt  DateTime @default(now())
+
+  @@index([createdAt(sort: Desc)])
+  @@index([actorId, createdAt(sort: Desc)])
+  @@index([targetType, targetId])
+  @@index([action])
+  @@map("audit_log")
+}
+
+model Redirect {
+  id        String   @id @default(cuid())
+  fromPath  String   @unique
+  toPath    String
+  permanent Boolean  @default(true)
+  hits      Int      @default(0)
+  createdAt DateTime @default(now())
+
+  @@map("redirect")
+}
+
+model BannedWord {
+  id        String   @id @default(cuid())
+  word      String   @unique
+  createdAt DateTime @default(now())
+
+  @@map("banned_word")
+}
+
+model RateLimit {
+  key     String   @id
+  count   Int
+  resetAt DateTime
+
+  @@index([resetAt])
+  @@map("rate_limit")
+}
+
+/// Cookieless aggregate counters. No IP, no user agent, no identifiers.
+model DailyStat {
+  date  DateTime @db.Date
+  path  String
+  count Int      @default(0)
+
+  @@id([date, path])
+  @@map("daily_stat")
+}
+
+model NewsletterSubscriber {
+  id          String    @id @default(cuid())
+  email       String    @unique @db.Citext
+  token       String    @unique
+  confirmedAt DateTime?
+  createdAt   DateTime  @default(now())
+
+  @@map("newsletter_subscriber")
+}
