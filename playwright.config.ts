@@ -22,11 +22,20 @@ export default defineConfig({
   ],
   webServer: process.env.E2E_BASE_URL
     ? undefined
-    : {
-        // APP_URL must match the origin under test (auth links, origin checks).
-        command: `APP_URL=${baseURL} PORT=${PORT} npm run start`,
-        url: `${baseURL}/api/health`,
-        reuseExistingServer: !process.env.CI,
-        timeout: 120_000,
-      },
+    : [
+        {
+          // APP_URL must match the origin under test (auth links, origin checks).
+          command: `APP_URL=${baseURL} PORT=${PORT} npm run start`,
+          url: `${baseURL}/api/health`,
+          reuseExistingServer: !process.env.CI,
+          timeout: 120_000,
+        },
+        {
+          // Media pipeline for upload tests. A second local worker is harmless (jobs are claimed once).
+          command: "npm run worker",
+          wait: { stdout: /worker started/ },
+          stdout: "pipe",
+          timeout: 60_000,
+        },
+      ],
 });

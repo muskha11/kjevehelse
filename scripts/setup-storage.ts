@@ -7,6 +7,7 @@ import "dotenv/config";
 import {
   CreateBucketCommand,
   HeadBucketCommand,
+  PutBucketCorsCommand,
   PutBucketPolicyCommand,
   PutPublicAccessBlockCommand,
   S3Client,
@@ -81,6 +82,35 @@ async function main(): Promise<void> {
     }),
   );
   console.log(`✓ ${publicBucket} is publicly readable (objects only)`);
+
+  // Private bucket: browsers upload with presigned PUTs from the site's origin only, and must be
+  // able to read the ETag of each multipart part.
+  const appOrigin = new URL(required("APP_URL")).origin;
+  try {
+    await s3.send(
+      new PutBucketCorsCommand({
+        Bucket: privateBucket,
+        CORSConfiguration: {
+          CORSRules: [
+            {
+              AllowedOrigins: [appOrigin],
+              AllowedMethods: ["PUT"],
+              AllowedHeaders: ["content-type"],
+              ExposeHeaders: ["ETag"],
+              MaxAgeSeconds: 3600,
+            },
+          ],
+        },
+      }),
+    );
+    console.log(`✓ ${privateBucket} accepts browser uploads from ${appOrigin}`);
+  } catch (err) {
+    // MinIO configures CORS server-wide (MINIO_API_CORS_ALLOW_ORIGIN) and rejects bucket rules.
+    console.log(
+      `· bucket CORS not supported here (${(err as Error).name}). Make sure the storage allows ` +
+        `origin ${appOrigin}, method PUT, header content-type and exposes ETag (docs/SETUP.md).`,
+    );
+  }
 }
 
 main().catch((err: unknown) => {
