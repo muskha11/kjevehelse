@@ -1,5 +1,5 @@
-import { NextRequest } from "next/server";
-import { describe, expect, it } from "vitest";
+import { type NextFetchEvent, NextRequest } from "next/server";
+import { describe, expect, it, vi } from "vitest";
 
 import { buildCsp, proxy } from "./proxy";
 
@@ -27,25 +27,65 @@ describe("buildCsp", () => {
   });
 });
 
-describe("proxy auth gate", () => {
-  const req = (path: string, cookie?: string) =>
-    new NextRequest(`http://localhost:3000${path}`, cookie ? { headers: { cookie } } : undefined);
+const req = (path: string, cookie?: string) =>
+  new NextRequest(`http://localhost:3000${path}`, cookie ? { headers: { cookie } } : undefined);
+const waitUntil = vi.fn();
+const event = { waitUntil } as unknown as NextFetchEvent;
 
-  it("redirects anonymous visitors of /dashboard to login with a return path", () => {
-    const res = proxy(req("/dashboard/konto"));
+describe("proxy auth gate", () => {
+  it("redirects anonymous visitors of /dashboard to login with a return path", async () => {
+    const res = await proxy(req("/dashboard/konto"), event);
     expect(res.status).toBe(307);
     expect(res.headers.get("location")).toBe(
       "http://localhost:3000/logg-inn?neste=%2Fdashboard%2Fkonto",
     );
   });
 
-  it("lets requests with the app's session cookie through", () => {
-    const res = proxy(req("/dashboard", "kh.session_token=abc.def"));
+  it("lets requests with the app's session cookie through", async () => {
+    const res = await proxy(req("/dashboard", "kh.session_token=abc.def"), event);
     expect(res.headers.get("location")).toBeNull();
     expect(res.headers.get("content-security-policy")).toContain("nonce-");
   });
 
-  it("ignores cookies with another prefix", () => {
-    expect(proxy(req("/admin", "better-auth.session_token=abc")).status).toBe(307);
+  it("ignores cookies with another prefix", async () => {
+    expect((await proxy(req("/admin", "better-auth.session_token=abc"), event)).status).toBe(307);
+  });
+});
+
+describe("proxy redirects", () => {
+  it("serves admin-managed redirects from the cached map and counts the hit", async () => {
+    const fetchMock = vi.fn(async (_url: string, init?: RequestInit) =>
+      init?.method === "POST"
+        ? new Response(null, { status: 204 })
+        : Response.json({
+            redirects: [
+              { fromPath: "/gammel-side", toPath: "/kunnskap", permanent: true },
+              { fromPath: "/kampanje", toPath: "https://example.no/", permanent: false },
+            ],
+          }),
+    );
+    vi.stubGlobal("fetch", fetchMock);
+    try {
+      const res = await proxy(req("/gammel-side/?utm_source=nyhetsbrev"), event);
+      expect(res.status).toBe(308);
+      expect(res.headers.get("location")).toBe(
+        "http://localhost:3000/kunnskap?utm_source=nyhetsbrev",
+      );
+      expect(waitUntil).toHaveBeenCalled();
+
+      const external = await proxy(req("/kampanje"), event);
+      expect(external.status).toBe(307);
+      expect(external.headers.get("location")).toBe("https://example.no/");
+
+      const malformed = await proxy(req("/%E0%A4%A"), event);
+      expect(malformed.status).toBe(200);
+
+      const normal = await proxy(req("/kunnskap"), event);
+      expect(normal.headers.get("location")).toBeNull();
+      // One map fetch serves all lookups.
+      expect(fetchMock.mock.calls.filter(([, init]) => init?.method !== "POST")).toHaveLength(1);
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });

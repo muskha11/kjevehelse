@@ -1,10 +1,8 @@
-import { timingSafeEqual } from "node:crypto";
-
 import { revalidateTag } from "next/cache";
 import { z } from "zod";
 
-import { env } from "@/env";
 import { TAGS } from "@/server/cache-tags";
+import { isInternalRequest } from "@/server/internal-auth";
 
 /** Cache invalidation for processes outside the app (the worker). Bearer INTERNAL_API_SECRET. */
 
@@ -23,14 +21,8 @@ const KNOWN = new Set<string>(
   Object.values(TAGS).flatMap((t) => (typeof t === "string" ? [t] : [])),
 );
 
-function authorized(header: string | null): boolean {
-  const expected = Buffer.from(`Bearer ${env.INTERNAL_API_SECRET}`);
-  const given = Buffer.from(header ?? "");
-  return given.length === expected.length && timingSafeEqual(given, expected);
-}
-
 export async function POST(request: Request): Promise<Response> {
-  if (!authorized(request.headers.get("authorization"))) {
+  if (!isInternalRequest(request)) {
     return Response.json({ error: "unauthorized" }, { status: 401 });
   }
   const parsed = bodySchema.safeParse(await request.json().catch(() => null));

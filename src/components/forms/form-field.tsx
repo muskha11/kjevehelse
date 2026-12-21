@@ -13,7 +13,11 @@ type Common = {
   /** i18n key of the validation error, if any. */
   error?: string;
   optional?: boolean;
+  /** Prefix for element ids when several forms with the same field names share a page. */
+  idPrefix?: string;
 };
+
+const fieldId = (name: string, idPrefix?: string) => (idPrefix ? `${idPrefix}-${name}` : name);
 
 function Messages({ name, hint, error }: { name: string; hint?: string; error?: string }) {
   const t = useTranslations();
@@ -61,20 +65,22 @@ export function TextField({
   hint,
   error,
   optional,
+  idPrefix,
   ...input
 }: Common & Omit<React.ComponentProps<"input">, "name">) {
+  const id = fieldId(name, idPrefix);
   return (
     <div>
-      <FieldLabel name={name} label={label} optional={optional} />
+      <FieldLabel name={id} label={label} optional={optional} />
       <Input
-        id={name}
+        id={id}
         name={name}
         required={!optional}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(name, hint, error)}
+        aria-describedby={describedBy(id, hint, error)}
         {...input}
       />
-      <Messages name={name} hint={hint} error={error} />
+      <Messages name={id} hint={hint} error={error} />
     </div>
   );
 }
@@ -85,20 +91,22 @@ export function TextAreaField({
   hint,
   error,
   optional,
+  idPrefix,
   ...input
 }: Common & Omit<React.ComponentProps<"textarea">, "name">) {
+  const id = fieldId(name, idPrefix);
   return (
     <div>
-      <FieldLabel name={name} label={label} optional={optional} />
+      <FieldLabel name={id} label={label} optional={optional} />
       <Textarea
-        id={name}
+        id={id}
         name={name}
         required={!optional}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(name, hint, error)}
+        aria-describedby={describedBy(id, hint, error)}
         {...input}
       />
-      <Messages name={name} hint={hint} error={error} />
+      <Messages name={id} hint={hint} error={error} />
     </div>
   );
 }
@@ -109,19 +117,21 @@ export function SelectField({
   hint,
   error,
   optional,
+  idPrefix,
   options,
   ...select
 }: Common &
   Omit<React.ComponentProps<"select">, "name"> & { options: { value: string; label: string }[] }) {
+  const id = fieldId(name, idPrefix);
   return (
     <div>
-      <FieldLabel name={name} label={label} optional={optional} />
+      <FieldLabel name={id} label={label} optional={optional} />
       <Select
-        id={name}
+        id={id}
         name={name}
         required={!optional}
         aria-invalid={error ? true : undefined}
-        aria-describedby={describedBy(name, hint, error)}
+        aria-describedby={describedBy(id, hint, error)}
         {...select}
       >
         {options.map((o) => (
@@ -130,7 +140,7 @@ export function SelectField({
           </option>
         ))}
       </Select>
-      <Messages name={name} hint={hint} error={error} />
+      <Messages name={id} hint={hint} error={error} />
     </div>
   );
 }
@@ -140,29 +150,32 @@ export function CheckboxField({
   label,
   error,
   defaultChecked,
+  idPrefix,
 }: {
   name: string;
+  idPrefix?: string;
   label: React.ReactNode;
   error?: string;
   defaultChecked?: boolean;
 }) {
+  const id = fieldId(name, idPrefix);
   return (
     <div>
       <div className="flex items-start gap-3">
         <input
-          id={name}
+          id={id}
           name={name}
           type="checkbox"
           defaultChecked={defaultChecked}
           aria-invalid={error ? true : undefined}
-          aria-describedby={error ? `${name}-error` : undefined}
+          aria-describedby={error ? `${id}-error` : undefined}
           className="mt-1 size-5 shrink-0 accent-primary"
         />
-        <label htmlFor={name} className="text-sm">
+        <label htmlFor={id} className="text-sm">
           {label}
         </label>
       </div>
-      <Messages name={name} error={error} />
+      <Messages name={id} error={error} />
     </div>
   );
 }

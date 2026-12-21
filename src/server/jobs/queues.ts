@@ -12,6 +12,8 @@ export const QUEUES = {
   mediaSweep: "media-sweep",
   /** Periodic: publish approved articles whose scheduled time has passed. */
   articlesPublishDue: "articles-publish-due",
+  /** Daily: data retention (see worker/maintenance.ts). */
+  maintenanceDaily: "maintenance-daily",
 } as const;
 
 export const mediaProcessSchema = z.object({ mediaId: z.string().min(1) });

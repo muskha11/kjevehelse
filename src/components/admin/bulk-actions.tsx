@@ -15,11 +15,14 @@ export function BulkActions({
   action,
   options,
   labels,
+  confirm = {},
 }: {
   formId: string;
   action: (prev: FormState, formData: FormData) => Promise<FormState>;
   options: readonly { value: string; label: string }[];
   labels: { legend: string; apply: string; selectAll: string };
+  /** Confirmation text per option value, for permanent actions. */
+  confirm?: Record<string, string>;
 }) {
   const t = useTranslations();
   const [state, formAction] = useActionState(action, initialFormState);
@@ -29,7 +32,16 @@ export function BulkActions({
       .forEach((box) => (box.checked = checked));
   };
   return (
-    <form id={formId} action={formAction} className="mb-4 flex flex-wrap items-end gap-3">
+    <form
+      id={formId}
+      action={formAction}
+      className="mb-4 flex flex-wrap items-end gap-3"
+      onSubmit={(event) => {
+        const choice = new FormData(event.currentTarget).get("bulk");
+        const question = typeof choice === "string" ? confirm[choice] : undefined;
+        if (question && !window.confirm(question)) event.preventDefault();
+      }}
+    >
       <label className="flex min-h-11 items-center gap-2 text-sm font-semibold">
         <input type="checkbox" className="size-5" onChange={(e) => toggleAll(e.target.checked)} />
         {labels.selectAll}

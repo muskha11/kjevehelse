@@ -12,9 +12,12 @@ import type { FormState } from "@/lib/form-state";
 export function FormStatus({
   state,
   labels,
+  idPrefix,
 }: {
   state: FormState;
   labels?: Record<string, string>;
+  /** Must match the fields' idPrefix so the summary links reach them. */
+  idPrefix?: string;
 }) {
   const t = useTranslations();
   const ref = useRef<HTMLDivElement>(null);
@@ -45,7 +48,7 @@ export function FormStatus({
           <ul className="mt-2 list-disc space-y-1 pl-5 text-sm">
             {fieldErrors.map(([field, key]) => (
               <li key={field}>
-                <a href={`#${field}`} className="underline">
+                <a href={`#${idPrefix ? `${idPrefix}-${field}` : field}`} className="underline">
                   {labels?.[field] ? `${labels[field]}: ` : ""}
                   {t(key as never)}
                 </a>

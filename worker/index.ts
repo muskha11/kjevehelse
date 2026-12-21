@@ -13,6 +13,7 @@ import { log as baseLog } from "@/server/log";
 import { processMedia } from "@/server/media/pipeline";
 import { createPrismaClient } from "@/server/db-client";
 
+import { dailyMaintenance } from "./maintenance";
 import { publishDueArticles } from "./scheduled";
 import { sweepMedia } from "./sweep";
 
@@ -84,6 +85,13 @@ async function main(): Promise<void> {
     await publishDueArticles({ db, appUrl: env.APP_URL, revalidate, log });
   });
   await boss.schedule(QUEUES.articlesPublishDue, "* * * * *");
+
+  await boss.createQueue(QUEUES.maintenanceDaily, { retryLimit: 2, retryDelay: 600 });
+  await boss.work(QUEUES.maintenanceDaily, async () => {
+    log.info(await dailyMaintenance(db), "daily maintenance");
+  });
+  // 03:15 Norwegian time (pg-boss cron defaults to UTC).
+  await boss.schedule(QUEUES.maintenanceDaily, "15 3 * * *", {}, { tz: "Europe/Oslo" });
 
   log.info({ clamav: env.CLAMAV_ENABLED }, "worker started");
 
