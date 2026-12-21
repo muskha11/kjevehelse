@@ -1,6 +1,7 @@
+import { NextRequest } from "next/server";
 import { describe, expect, it } from "vitest";
 
-import { buildCsp } from "./proxy";
+import { buildCsp, proxy } from "./proxy";
 
 describe("buildCsp", () => {
   const csp = buildCsp("abc123");
@@ -23,5 +24,28 @@ describe("buildCsp", () => {
     expect(frame).toBe(
       "frame-src https://www.youtube-nocookie.com https://player.vimeo.com https://challenges.cloudflare.com",
     );
+  });
+});
+
+describe("proxy auth gate", () => {
+  const req = (path: string, cookie?: string) =>
+    new NextRequest(`http://localhost:3000${path}`, cookie ? { headers: { cookie } } : undefined);
+
+  it("redirects anonymous visitors of /dashboard to login with a return path", () => {
+    const res = proxy(req("/dashboard/konto"));
+    expect(res.status).toBe(307);
+    expect(res.headers.get("location")).toBe(
+      "http://localhost:3000/logg-inn?neste=%2Fdashboard%2Fkonto",
+    );
+  });
+
+  it("lets requests with the app's session cookie through", () => {
+    const res = proxy(req("/dashboard", "kh.session_token=abc.def"));
+    expect(res.headers.get("location")).toBeNull();
+    expect(res.headers.get("content-security-policy")).toContain("nonce-");
+  });
+
+  it("ignores cookies with another prefix", () => {
+    expect(proxy(req("/admin", "better-auth.session_token=abc")).status).toBe(307);
   });
 });

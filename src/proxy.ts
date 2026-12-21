@@ -1,4 +1,6 @@
 import { getSessionCookie } from "better-auth/cookies";
+
+import { AUTH_COOKIE_PREFIX } from "@/lib/auth-cookie";
 import { NextResponse, type NextRequest } from "next/server";
 
 /**
@@ -62,7 +64,7 @@ export function proxy(request: NextRequest): NextResponse {
   const { pathname, search } = request.nextUrl;
 
   if (PROTECTED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`))) {
-    if (!getSessionCookie(request)) {
+    if (!getSessionCookie(request, { cookiePrefix: AUTH_COOKIE_PREFIX })) {
       const login = new URL("/logg-inn", request.url);
       login.searchParams.set("neste", `${pathname}${search}`);
       return NextResponse.redirect(login);

@@ -48,7 +48,10 @@ const nextConfig: NextConfig = {
     deviceSizes: [320, 480, 640, 768, 1024, 1280, 1536, 1920],
   },
   experimental: {
-    serverActions: { bodySizeLimit: "2mb" },
+    // Enables forbidden() → app/forbidden.tsx (403) for authorization failures on pages.
+    authInterrupts: true,
+    // Allows professional documents (≤ 10 MB) on registration; media uses presigned uploads.
+    serverActions: { bodySizeLimit: "12mb" },
   },
   turbopack: {
     rules: {
