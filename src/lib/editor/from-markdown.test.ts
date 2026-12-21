@@ -67,4 +67,14 @@ Viktig!
     };
     expect(citationOrder(withCitations)).toEqual(["b", "a"]);
   });
+
+  it("parses [^key] citations without confusing them with links", () => {
+    const d = markdownToDoc("Påstand[^smith2020] og [lenke](/a) og igjen[^lee].");
+    expect(citationOrder(d)).toEqual(["smith2020", "lee"]);
+    const para = d.content[0];
+    expect(
+      para?.type === "paragraph" &&
+        para.content?.some((n) => n.type === "text" && n.marks?.[0]?.type === "link"),
+    ).toBe(true);
+  });
 });

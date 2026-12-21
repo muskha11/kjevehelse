@@ -5,10 +5,11 @@ import { type BlockNode, type DocNode, type InlineNode, type Mark, parseDoc } fr
  * Used for seed content and the admin "import Markdown" helper. Supported:
  *   ## / ### / #### headings, paragraphs, "- " and "1. " lists, "> " quotes,
  *   :::info|warning|tip … ::: callouts, --- rules, pipe tables,
- *   **bold**, *italic*, [text](url).
+ *   **bold**, *italic*, [text](url), [^refkey] citations.
  */
 
-const INLINE_RE = /(\*\*([^*]+)\*\*|\*([^*]+)\*|\[([^\]]+)\]\(([^)\s]+)\))/g;
+const INLINE_RE =
+  /(\*\*([^*]+)\*\*|\*([^*]+)\*|\[\^([a-z0-9_-]{1,40})\]|\[([^\]]+)\]\(([^)\s]+)\))/gi;
 
 export function parseInline(text: string, outer: Mark[] = []): InlineNode[] {
   const out: InlineNode[] = [];
@@ -22,8 +23,9 @@ export function parseInline(text: string, outer: Mark[] = []): InlineNode[] {
     push(text.slice(last, idx), outer);
     if (m[2] !== undefined) out.push(...parseInline(m[2], [...outer, { type: "bold" }]));
     else if (m[3] !== undefined) out.push(...parseInline(m[3], [...outer, { type: "italic" }]));
-    else if (m[4] !== undefined && m[5] !== undefined)
-      push(m[4], [...outer, { type: "link", attrs: { href: m[5] } }]);
+    else if (m[4] !== undefined) out.push({ type: "citation", attrs: { refKey: m[4] } });
+    else if (m[5] !== undefined && m[6] !== undefined)
+      push(m[5], [...outer, { type: "link", attrs: { href: m[6] } }]);
     last = idx + m[0].length;
   }
   push(text.slice(last), outer);
