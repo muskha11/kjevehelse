@@ -1,21 +1,9 @@
 import { getTranslations } from "next-intl/server";
 
+import { formatReferenceText } from "@/lib/references";
 import type { ArticleDetail } from "@/server/queries/articles";
 
 type Ref = ArticleDetail["references"][number];
-
-/** Vancouver-style citation text (the convention in Norwegian medical journals). */
-export function formatReference(r: Ref): string {
-  const journal = r.journal ? ` ${r.journal}.` : "";
-  const year = r.year ? ` ${r.year}` : "";
-  const vol = r.volume ? `;${r.volume}` : "";
-  const issue = r.issue ? `(${r.issue})` : "";
-  const pages = r.pages ? `:${r.pages}` : "";
-  const tail = year || vol || pages ? `${year}${vol}${issue}${pages}.` : "";
-  return `${r.authors}. ${r.title.replace(/\.$/, "")}.${journal}${tail}`
-    .replace(/\s+/g, " ")
-    .trim();
-}
 
 export async function ReferenceList({
   references,
@@ -34,7 +22,7 @@ export async function ReferenceList({
       <ol className="list-decimal space-y-3 pl-6 text-base break-words">
         {references.map((r) => (
           <li key={r.key} id={`kilde-${r.number}`} className="scroll-mt-24">
-            {formatReference(r)}{" "}
+            {formatReferenceText(r)}{" "}
             {r.doi && (
               <a href={`https://doi.org/${encodeURI(r.doi)}`} rel="noopener noreferrer">
                 {t("doi")}: {r.doi}
