@@ -6,8 +6,8 @@
 | -------------------- | ------------------------ |
 | 0 Plan               | ✅ PLAN.md, DECISIONS.md |
 | 1 Foundation         | ✅ done (2026-12-21)     |
-| 2 Auth & RBAC        | ⏳ next                  |
-| 3 Public site        | ⏳                       |
+| 2 Auth & RBAC        | ✅ done (2026-12-21)     |
+| 3 Public site        | ⏳ next                  |
 | 4 Editor & media     | ⏳                       |
 | 5 Moderation & admin | ⏳                       |
 | 6 Hardening & launch | ⏳                       |
@@ -31,6 +31,39 @@
 - Docker: multi-stage Dockerfile (app/worker/migrate), docker-compose with Postgres, MinIO, Mailpit, ClamAV.
 
 Verified: `typecheck` ✅ · `lint` ✅ · `test` 28/28 ✅ · `build` ✅ · `test:e2e` 10/10 ✅ (desktop + mobile, axe clean).
+
+## Phase 2 – Auth & RBAC (done)
+
+- Better Auth with Argon2id hashing (OWASP parameters), DB sessions (7 days, rolling), `kh` cookie
+  prefix, `__Secure-` cookies on HTTPS. Only the endpoints the app needs are reachable over HTTP
+  (verify-email, reset-password callback, get-session, sign-out); everything else goes through Server
+  Actions with our own validation, rate limiting and audit.
+- Registration for professionals (Turnstile, enumeration-safe: an existing address gets an
+  "already registered" email and the same response), optional credential document (magic-byte check,
+  private bucket), email verification, admin notification.
+- Login with lockout-friendly rate limits (Postgres-backed), TOTP 2FA + backup codes, forgot/reset password
+  (revokes sessions), sign-out.
+- `/dashboard` (status, notifications) and `/dashboard/konto` (enable/disable 2FA with QR code, backup
+  codes, change password, active sessions with revoke).
+- Central policy `can(actor, action, resource)` with unit tests. Staff (ADMIN/EDITOR) must have 2FA:
+  without it they are sent to 2FA enrolment before any admin page. `forbidden()` → Norwegian 403 page.
+- `/admin` overview (pending count, recent audit entries) and `/admin/fagpersoner` list (status filter,
+  search, pagination) + detail (profile, HPR lookup link, documents via short-lived signed URLs once
+  scanned) with approve / reject (reason) / suspend (reason, kills sessions) / reactivate. Every action
+  is audited, emailed and notified; admins cannot act on themselves.
+- Public header shows "Min side" when signed in.
+
+Bugs found and fixed while verifying: stale generated Prisma client broke every page in the production
+build; the proxy looked for the default cookie name and caused a redirect loop for signed-in users
+(regression tests added); password/2FA changes rotate the session, so those actions now redirect instead
+of re-rendering with the revoked session.
+
+Verified: `typecheck` ✅ · `lint` ✅ · `test` 42/42 ✅ · `build` ✅ · `test:e2e` 11/11 ✅ (incl. full flow:
+register → email verification via Mailpit → pending state + 403 on /admin → admin forced through TOTP
+enrolment → approve → approval email + notification; axe clean on every step).
+
+Note: the E2E flow creates `e2e-*@example.test` users and clears rate-limit counters in whatever database
+`DATABASE_URL` points at. Run it against a local or CI database only.
 
 ## Local environment notes
 

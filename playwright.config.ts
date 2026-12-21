@@ -23,7 +23,8 @@ export default defineConfig({
   webServer: process.env.E2E_BASE_URL
     ? undefined
     : {
-        command: `PORT=${PORT} npm run start`,
+        // APP_URL must match the origin under test (auth links, origin checks).
+        command: `APP_URL=${baseURL} PORT=${PORT} npm run start`,
         url: `${baseURL}/api/health`,
         reuseExistingServer: !process.env.CI,
         timeout: 120_000,
