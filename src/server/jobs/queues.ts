@@ -10,6 +10,8 @@ export const QUEUES = {
   mediaProcess: "media-process",
   /** Periodic: re-enqueue stuck media and remove abandoned uploads. */
   mediaSweep: "media-sweep",
+  /** Periodic: publish approved articles whose scheduled time has passed. */
+  articlesPublishDue: "articles-publish-due",
 } as const;
 
 export const mediaProcessSchema = z.object({ mediaId: z.string().min(1) });

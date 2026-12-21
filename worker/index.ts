@@ -1,5 +1,6 @@
 /**
- * Background worker: media pipeline (scan → derivatives) and periodic upload housekeeping.
+ * Background worker: media pipeline (scan → derivatives), upload housekeeping and scheduled
+ * article publishing.
  * Run with `npm run worker` (or `worker:dev` to restart on changes).
  */
 import "dotenv/config";
@@ -12,6 +13,7 @@ import { log as baseLog } from "@/server/log";
 import { processMedia } from "@/server/media/pipeline";
 import { createPrismaClient } from "@/server/db-client";
 
+import { publishDueArticles } from "./scheduled";
 import { sweepMedia } from "./sweep";
 
 const log = baseLog.child({ component: "worker" });
@@ -22,6 +24,25 @@ const deps = {
   clamav: { enabled: env.CLAMAV_ENABLED, host: env.CLAMAV_HOST, port: env.CLAMAV_PORT },
   ffmpeg: env.FFMPEG_PATH,
 };
+
+const appUrl = env.INTERNAL_APP_URL ?? env.APP_URL;
+
+async function revalidate(tags: string[]): Promise<void> {
+  const res = await fetch(`${appUrl}/api/internal/revalidate`, {
+    method: "POST",
+    headers: {
+      authorization: `Bearer ${env.INTERNAL_API_SECRET}`,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({ tags }),
+    signal: AbortSignal.timeout(10_000),
+  }).catch((err: unknown) => {
+    // Cached pages expire on their own within the hour; log and carry on.
+    log.error({ err }, "revalidate request failed");
+    return null;
+  });
+  if (res && !res.ok) log.error({ status: res.status }, "revalidate request rejected");
+}
 
 async function main(): Promise<void> {
   const boss = new PgBoss({
@@ -57,6 +78,12 @@ async function main(): Promise<void> {
   await boss.schedule(QUEUES.mediaSweep, "*/5 * * * *");
   // Run once at start so media left over from downtime is picked up immediately.
   await boss.send(QUEUES.mediaSweep, {});
+
+  await boss.createQueue(QUEUES.articlesPublishDue, { retryLimit: 0, expireInSeconds: 300 });
+  await boss.work(QUEUES.articlesPublishDue, async () => {
+    await publishDueArticles({ db, appUrl: env.APP_URL, revalidate, log });
+  });
+  await boss.schedule(QUEUES.articlesPublishDue, "* * * * *");
 
   log.info({ clamav: env.CLAMAV_ENABLED }, "worker started");
 

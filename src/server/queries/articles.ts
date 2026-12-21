@@ -261,7 +261,8 @@ export function getArticleBySlug(slug: string) {
         readingMinutes: readingMinutes(wordCount(docToPlainText(content))),
         publishedAt: a.publishedAt?.toISOString() ?? null,
         medicallyReviewedAt: a.medicallyReviewedAt?.toISOString() ?? null,
-        updatedAt: a.updatedAt.toISOString(),
+        // Draft autosaves touch article.updatedAt; the public date follows the live revision.
+        updatedAt: (a.medicallyReviewedAt ?? a.publishedAt ?? a.updatedAt).toISOString(),
         reviewerName: a.reviewedBy?.name ?? null,
         category: a.category,
         tags: a.tags.map((t) => t.tag),

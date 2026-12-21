@@ -72,10 +72,37 @@ export async function startRevision(user: SessionUser, articleId: string): Promi
   if (article.draftRevision && !article.draftRevision.lockedAt) return;
   const sourceId = article.draftRevisionId ?? article.publishedRevisionId;
   if (!sourceId) throw new NotFoundError();
-  const source = await db.articleRevision.findUniqueOrThrow({
-    where: { id: sourceId },
+  await copyRevisionAsDraft(user, articleId, sourceId);
+}
+
+/** Statuses in which a revision is with the reviewers and must not be replaced. */
+const UNDER_REVIEW = ["SUBMITTED", "IN_REVIEW", "APPROVED"] as const;
+
+/**
+ * Restores an older revision by copying it into a new draft. Nothing is overwritten: an
+ * unfinished draft stays in the history and can itself be restored.
+ */
+export async function restoreRevision(user: SessionUser, articleId: string, revisionId: string) {
+  const article = await loadForEdit(user, articleId);
+  if ((UNDER_REVIEW as readonly string[]).includes(article.status)) {
+    throw new DraftInvalidError("locked");
+  }
+  await copyRevisionAsDraft(user, articleId, revisionId);
+  await audit({
+    actor: user,
+    action: "article.restoreRevision",
+    targetType: "Article",
+    targetId: articleId,
+    after: { from: revisionId },
+  });
+}
+
+async function copyRevisionAsDraft(user: SessionUser, articleId: string, sourceId: string) {
+  const source = await db.articleRevision.findFirst({
+    where: { id: sourceId, articleId },
     include: { references: true, mediaUsages: true },
   });
+  if (!source) throw new NotFoundError();
   const last = await db.articleRevision.aggregate({
     where: { articleId },
     _max: { version: true },

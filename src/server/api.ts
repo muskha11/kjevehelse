@@ -8,7 +8,7 @@ import { env } from "@/env";
 import { getCurrentUser, type SessionUser } from "./auth/session";
 import { log } from "./log";
 import { MediaRejected } from "./media/limits";
-import { ForbiddenError } from "./policy";
+import { can, ForbiddenError } from "./policy";
 import { RateLimitError } from "./rate-limit";
 
 export class NotFoundError extends Error {
@@ -73,4 +73,18 @@ export async function readJson(request: Request, maxBytes = 64 * 1024): Promise<
   } catch {
     throw new ZodError([]);
   }
+}
+
+/**
+ * Staff-only file downloads (CSV exports) from route handlers: same session and policy as
+ * admin pages, but answers 401/403 instead of redirecting.
+ */
+export async function staffDownload(
+  action: Parameters<typeof can>[1],
+  build: (user: SessionUser) => Promise<Response>,
+): Promise<Response> {
+  const user = await getCurrentUser();
+  if (!user) return Response.json({ error: "unauthorized" }, { status: 401 });
+  if (!can(user, action)) return Response.json({ error: "forbidden" }, { status: 403 });
+  return build(user);
 }

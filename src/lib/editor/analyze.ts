@@ -152,3 +152,72 @@ export function imagesMissingAlt(doc: DocNode): number {
   });
   return missing;
 }
+
+export type BlockLabels = Record<"image" | "gallery" | "video" | "embed" | "rule", string>;
+
+/**
+ * One comparable line per visible block, for revision diffs. Nested blocks (lists, quotes,
+ * callouts, tables) are flattened so a changed list item shows as one changed line.
+ */
+export function docToBlocks(doc: DocNode, labels: BlockLabels): string[] {
+  const out: string[] = [];
+  const visit = (blocks: BlockNode[], prefix: string) => {
+    for (const b of blocks) {
+      switch (b.type) {
+        case "paragraph": {
+          const text = inlineText(b.content).trim();
+          if (text) out.push(prefix + text);
+          break;
+        }
+        case "heading":
+          out.push(`${prefix}${"#".repeat(b.attrs.level)} ${inlineText(b.content)}`);
+          break;
+        case "bulletList":
+        case "orderedList":
+          for (const item of b.content) visit(item.content, `${prefix}• `);
+          break;
+        case "blockquote":
+          visit(b.content, `${prefix}> `);
+          break;
+        case "callout":
+          visit(b.content, `${prefix}[${b.attrs.variant}] `);
+          break;
+        case "table":
+          for (const row of b.content) {
+            out.push(
+              prefix +
+                row.content
+                  .map((cell) =>
+                    cell.content
+                      .map((p) =>
+                        "content" in p && p.type === "paragraph" ? inlineText(p.content) : "",
+                      )
+                      .join(" "),
+                  )
+                  .join(" | "),
+            );
+          }
+          break;
+        case "horizontalRule":
+          out.push(prefix + labels.rule);
+          break;
+        case "image":
+          out.push(
+            `${prefix}[${labels.image}] ${b.attrs.alt}${b.attrs.caption ? ` – ${b.attrs.caption}` : ""}`,
+          );
+          break;
+        case "gallery":
+          out.push(`${prefix}[${labels.gallery}] ${b.attrs.items.map((i) => i.alt).join(", ")}`);
+          break;
+        case "video":
+          out.push(`${prefix}[${labels.video}] ${b.attrs.title}`);
+          break;
+        case "embed":
+          out.push(`${prefix}[${labels.embed}] ${b.attrs.title} (${b.attrs.provider})`);
+          break;
+      }
+    }
+  };
+  visit(doc.content, "");
+  return out;
+}

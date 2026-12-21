@@ -78,3 +78,64 @@ export async function disconnect() {
 export async function getProfile(userId: string) {
   return db.professionalProfile.findUnique({ where: { userId } });
 }
+
+const words = (n: number) =>
+  Array.from(
+    { length: n },
+    (_, i) => ["kjeven", "muskler", "smerte", "behandling", "øvelser"][i % 5],
+  ).join(" ");
+
+/** A submitted (locked) article that passes the submission checklist. */
+export async function createSubmittedArticle(authorId: string, title: string) {
+  const category = await db.category.findFirstOrThrow({ orderBy: { sortOrder: "asc" } });
+  const content = {
+    type: "doc",
+    content: [
+      { type: "heading", attrs: { level: 2 }, content: [{ type: "text", text: "Bakgrunn" }] },
+      {
+        type: "paragraph",
+        content: [
+          { type: "text", text: `${words(180)}.` },
+          { type: "citation", attrs: { refKey: "test2026" } },
+        ],
+      },
+    ],
+  };
+  const article = await db.article.create({
+    data: {
+      slug: `e2e-${randomUUID().slice(0, 8)}`,
+      authorId,
+      categoryId: category.id,
+      status: "SUBMITTED",
+    },
+  });
+  const revision = await db.articleRevision.create({
+    data: {
+      articleId: article.id,
+      version: 1,
+      title,
+      summary:
+        "En kort ingress som forklarer hva artikkelen handler om, skrevet for testing av flyten.",
+      content,
+      disclosure: "Ingen",
+      rightsConfirmed: true,
+      wordCount: 182,
+      lockedAt: new Date(),
+      createdById: authorId,
+      references: {
+        create: { key: "test2026", authors: "Testesen A", title: "En testkilde", year: 2026 },
+      },
+    },
+  });
+  await db.article.update({ where: { id: article.id }, data: { draftRevisionId: revision.id } });
+  return { id: article.id, slug: article.slug };
+}
+
+export async function getArticle(id: string) {
+  return db.article.findUniqueOrThrow({ where: { id } });
+}
+
+/** Moves a scheduled publication into the past so the worker picks it up on its next tick. */
+export async function makeScheduleDue(id: string) {
+  await db.article.update({ where: { id }, data: { scheduledAt: new Date(Date.now() - 1000) } });
+}

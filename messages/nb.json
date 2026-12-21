@@ -182,6 +182,22 @@
     "twoFactorChanged": {
       "subject": "Tofaktorinnlogging er endret",
       "body": "Innstillingene for tofaktorinnlogging på kontoen din ble endret: {change}. Var det ikke deg, må du kontakte oss straks."
+    },
+    "articleChangesRequested": {
+      "subject": "Artikkelen din trenger noen endringer",
+      "body": "Redaksjonen har lest «{title}» og ber deg gjøre noen endringer før den kan publiseres.",
+      "messageLabel": "Tilbakemelding fra redaksjonen:",
+      "button": "Åpne artikkelen"
+    },
+    "articlePublished": {
+      "subject": "Artikkelen din er publisert",
+      "body": "«{title}» er godkjent og publisert. Takk for bidraget!",
+      "button": "Se artikkelen"
+    },
+    "articleRejected": {
+      "subject": "Artikkelen din ble ikke publisert",
+      "body": "Redaksjonen har vurdert «{title}» og kan ikke publisere den.",
+      "reasonLabel": "Begrunnelse:"
     }
   },
   "professions": {
@@ -201,7 +217,14 @@
     "newContactMessage": "Ny melding fra {name}: {subject}",
     "articleSubmitted": "{name} har sendt artikkelen «{title}» til vurdering.",
     "profileChangesApproved": "Endringene i profilen din er godkjent.",
-    "profileChangesRejected": "Endringene i navn eller autorisasjon ble ikke godkjent. Ta kontakt om du har spørsmål."
+    "profileChangesRejected": "Endringene i navn eller autorisasjon ble ikke godkjent. Ta kontakt om du har spørsmål.",
+    "articleChangesRequested": "Redaksjonen ber om endringer i «{title}».",
+    "articleApproved": "«{title}» er godkjent og blir publisert snart.",
+    "articleScheduled": "«{title}» er godkjent og planlagt publisert.",
+    "articlePublished": "«{title}» er publisert.",
+    "articleRejected": "«{title}» ble ikke godkjent for publisering.",
+    "articleUnpublished": "«{title}» er avpublisert av redaksjonen.",
+    "articleComment": "{name} skrev en kommentar til «{title}»."
   },
   "account": {
     "twoFactorEnabledShort": "tofaktorinnlogging er slått på",
@@ -367,7 +390,11 @@
       "messages": "Meldinger",
       "users": "Brukere",
       "audit": "Revisjonslogg",
-      "settings": "Innstillinger"
+      "settings": "Innstillinger",
+      "redirects": "Viderekoblinger",
+      "taxonomy": "Kategorier og emner",
+      "homepage": "Forside",
+      "spam": "Spamfilter"
     },
     "overview": {
       "pendingProfessionals": "Fagpersoner som venter",
@@ -434,7 +461,132 @@
       "SUSPENDED": "Sperret"
     },
     "forbiddenTitle": "Ingen tilgang",
-    "forbiddenBody": "Du har ikke tilgang til denne siden."
+    "forbiddenBody": "Du har ikke tilgang til denne siden.",
+    "articles": {
+      "title": "Artikler",
+      "description": "Alle artikler fra fagpersonene. Ingen artikkel blir synlig før en administrator har godkjent og publisert den.",
+      "filters": "Filtrer artikler",
+      "filter": {
+        "review": "Til vurdering",
+        "APPROVED": "Godkjent",
+        "PUBLISHED": "Publisert",
+        "CHANGES_REQUESTED": "Endringer ønsket",
+        "DRAFT": "Utkast",
+        "REJECTED": "Avvist",
+        "ARCHIVED": "Arkivert",
+        "all": "Alle"
+      },
+      "search": "Søk i tittel eller forfatter",
+      "empty": "Ingen artikler her.",
+      "colSelect": "Velg",
+      "colTitle": "Tittel",
+      "colAuthor": "Forfatter",
+      "colCategory": "Kategori",
+      "colStatus": "Status",
+      "colUpdated": "Sist endret",
+      "untitled": "(uten tittel)",
+      "live": "Synlig",
+      "featured": "Fremhevet",
+      "scheduledFor": "Planlagt {date}",
+      "select": "Velg «{title}»",
+      "selectAll": "Velg alle på siden",
+      "bulkLabel": "Handling for valgte",
+      "bulk": {
+        "unpublish": "Avpubliser",
+        "feature": "Fremhev",
+        "unfeature": "Fjern fremheving"
+      },
+      "bulkApply": "Utfør",
+      "bulkNothing": "Velg minst én artikkel og en handling.",
+      "bulkDone": "Ferdig: {done} artikler oppdatert.",
+      "bulkPartial": "{done} artikler oppdatert, {skipped} hoppet over fordi handlingen ikke passet for dem.",
+      "export": "Last ned CSV"
+    },
+    "review": {
+      "back": "Tilbake til artikler",
+      "by": "Av {name}",
+      "category": "Kategori: {name}",
+      "noCategory": "Ingen kategori",
+      "openPreview": "Forhåndsvis utkastet",
+      "openLive": "Se publisert versjon",
+      "liveNotice": "En tidligere versjon er publisert og forblir synlig til denne versjonen er godkjent og publisert.",
+      "scheduledNotice": "Planlagt publisert {date}.",
+      "decision": "Beslutning",
+      "noActions": "Ingen handlinger er tilgjengelige i denne statusen.",
+      "message": "Melding til forfatteren",
+      "messageHint": "Påkrevd når du ber om endringer eller avviser. Forfatteren får meldingen på e-post.",
+      "scheduledAt": "Publiser tidspunkt (norsk tid)",
+      "actions": {
+        "startReview": "Start vurdering",
+        "requestChanges": "Be om endringer",
+        "approve": "Godkjenn",
+        "publish": "Publiser nå",
+        "schedule": "Planlegg publisering",
+        "unschedule": "Avbryt planlagt publisering",
+        "reject": "Avvis",
+        "unpublish": "Avpubliser",
+        "republish": "Publiser igjen"
+      },
+      "confirm": {
+        "publish": "Publisere artikkelen nå? Den blir synlig for alle med en gang.",
+        "unpublish": "Avpublisere artikkelen? Den forsvinner fra nettstedet og søket.",
+        "reject": "Avvise denne versjonen? Forfatteren får begrunnelsen på e-post."
+      },
+      "done": {
+        "startReview": "Vurderingen er startet.",
+        "requestChanges": "Forfatteren er bedt om å gjøre endringer.",
+        "approve": "Artikkelen er godkjent. Publiser nå eller planlegg et tidspunkt.",
+        "publish": "Artikkelen er publisert.",
+        "schedule": "Publiseringen er planlagt.",
+        "unschedule": "Den planlagte publiseringen er avbrutt.",
+        "reject": "Versjonen er avvist.",
+        "unpublish": "Artikkelen er avpublisert.",
+        "republish": "Artikkelen er publisert igjen."
+      },
+      "errors": {
+        "notAllowed": "Handlingen er ikke mulig i artikkelens nåværende status.",
+        "messageRequired": "Skriv en melding til forfatteren (minst 5 tegn).",
+        "scheduleInvalid": "Velg et tidspunkt fram i tid, senest om ett år.",
+        "conflict": "Artikkelen ble endret av noen andre. Last siden på nytt og prøv igjen.",
+        "commentRequired": "Skriv en kommentar."
+      },
+      "feature": "Fremhev på forsiden",
+      "unfeature": "Fjern fremheving",
+      "checklist": "Sjekkliste",
+      "checklistOk": "Alle krav er oppfylt.",
+      "changes": "Endringer fra publisert versjon",
+      "changesNone": "Ingen endringer i teksten.",
+      "diffTitle": "Tittel",
+      "diffSummary": "Ingress",
+      "diffBody": "Innhold",
+      "diffReferences": "Kilder",
+      "added": "Lagt til",
+      "removed": "Fjernet",
+      "blocks": {
+        "image": "Bilde",
+        "gallery": "Bildegalleri",
+        "video": "Video",
+        "embed": "Innebygd video",
+        "rule": "— skillelinje —"
+      },
+      "history": "Versjoner",
+      "version": "Versjon {version}",
+      "versionMeta": "{name}, {date}",
+      "roleDraft": "Utkast",
+      "rolePublished": "Publisert",
+      "restore": "Gjenopprett som nytt utkast",
+      "restoreHint": "Lager et nytt utkast med innholdet fra denne versjonen. Ingenting blir slettet.",
+      "timeline": "Hendelser",
+      "eventLine": "{actor}: {from} → {to}",
+      "system": "Systemet",
+      "comments": "Kommentarer",
+      "commentsHint": "Kommentarene er synlige for forfatteren og redaksjonen.",
+      "noComments": "Ingen kommentarer ennå.",
+      "commentLabel": "Ny kommentar",
+      "commentSend": "Send kommentar",
+      "commentAdded": "Kommentaren er sendt.",
+      "staff": "Redaksjonen"
+    }
   },
   "pagination": {
     "previous": "Forrige",
@@ -633,7 +785,6 @@
     "submitPending": "Du kan sende artikler til vurdering når kontoen din er godkjent.",
     "delete": "Slett utkast",
     "deleteConfirm": "Vil du slette utkastet? Dette kan ikke angres.",
-    "locked": "Denne versjonen er sendt til vurdering og er låst. Du får beskjed når redaksjonen har sett på den.",
     "startRevision": "Lag ny versjon",
     "startRevisionHint": "Den publiserte versjonen er synlig til den nye er godkjent.",
     "checklist": {
@@ -831,7 +982,12 @@
     "contentLabel": "Artikkeltekst",
     "actions": "Handlinger",
     "settings": "Innstillinger",
-    "tagsLimit": "Du kan velge opptil 10 emneord."
+    "tagsLimit": "Du kan velge opptil 10 emneord.",
+    "lockedReason": {
+      "review": "Denne versjonen er sendt til vurdering og er låst. Du får beskjed når redaksjonen har sett på den.",
+      "REJECTED": "Artikkelen ble ikke godkjent. Se begrunnelsen i kommentarene nedenfor.",
+      "ARCHIVED": "Artikkelen er avpublisert av redaksjonen. Ta kontakt med redaksjonen i kommentarene om du vil publisere den igjen."
+    }
   },
   "mediaLibrary": {
     "title": "Mediebibliotek",

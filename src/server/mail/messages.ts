@@ -81,4 +81,33 @@ export const emails = {
       }),
     ],
   }),
+  articleChangesRequested: (
+    name: string,
+    title: string,
+    message: string,
+    url: string,
+  ): EmailContent => ({
+    subject: tEmail("articleChangesRequested.subject"),
+    name,
+    paragraphs: [
+      tEmail("articleChangesRequested.body", { title }),
+      `${tEmail("articleChangesRequested.messageLabel")}\n${message}`,
+    ],
+    action: { label: tEmail("articleChangesRequested.button"), url },
+  }),
+  articlePublished: (name: string, title: string, url: string): EmailContent => ({
+    subject: tEmail("articlePublished.subject"),
+    name,
+    paragraphs: [tEmail("articlePublished.body", { title })],
+    action: { label: tEmail("articlePublished.button"), url },
+  }),
+  articleRejected: (name: string, title: string, reason: string): EmailContent => ({
+    subject: tEmail("articleRejected.subject"),
+    name,
+    paragraphs: [
+      tEmail("articleRejected.body", { title }),
+      `${tEmail("articleRejected.reasonLabel")}\n${reason}`,
+      tEmail("rejected.contact"),
+    ],
+  }),
 };

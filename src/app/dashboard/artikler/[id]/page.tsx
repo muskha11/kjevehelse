@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { ArticleEditor } from "@/components/editor/article-editor";
+import { CommentThread } from "@/components/review/comment-thread";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Callout } from "@/components/ui/callout";
@@ -55,19 +56,26 @@ export default async function EditArticlePage({ params }: PageProps<"/dashboard/
       ) : (
         <div className="max-w-prose space-y-4">
           <h2 className="text-2xl">{data.lockedTitle}</h2>
-          {["SUBMITTED", "IN_REVIEW", "APPROVED"].includes(data.status) ? (
-            <Callout variant="info" label={tc("content.callout.info")}>
-              {t("locked")}
-            </Callout>
-          ) : (
+          {data.status === "PUBLISHED" ? (
             <form action={startRevisionAction.bind(null, data.articleId)} className="space-y-2">
               <p className="text-muted-foreground">{t("startRevisionHint")}</p>
               <SubmitButton pendingLabel={tc("common.saving")}>{t("startRevision")}</SubmitButton>
             </form>
+          ) : (
+            <Callout variant="info" label={tc("content.callout.info")}>
+              {t(
+                `lockedReason.${data.status === "REJECTED" || data.status === "ARCHIVED" ? data.status : "review"}`,
+              )}
+            </Callout>
           )}
           <Link href={dynamicRoute(`/dashboard/artikler/${data.articleId}/forhandsvis`)}>
             {t("preview")}
           </Link>
+        </div>
+      )}
+      {data.status !== "DRAFT" && (
+        <div className="max-w-3xl rounded-xl border border-border p-6">
+          <CommentThread articleId={data.articleId} />
         </div>
       )}
     </div>
