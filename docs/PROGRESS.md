@@ -7,8 +7,8 @@
 | 0 Plan               | ✅ PLAN.md, DECISIONS.md |
 | 1 Foundation         | ✅ done (2026-12-21)     |
 | 2 Auth & RBAC        | ✅ done (2026-12-21)     |
-| 3 Public site        | ⏳ next                  |
-| 4 Editor & media     | ⏳                       |
+| 3 Public site        | ✅ done (2026-12-21)     |
+| 4 Editor & media     | ⏳ next                  |
 | 5 Moderation & admin | ⏳                       |
 | 6 Hardening & launch | ⏳                       |
 
@@ -65,6 +65,41 @@ enrolment → approve → approval email + notification; axe clean on every step
 Note: the E2E flow creates `e2e-*@example.test` users and clears rate-limit counters in whatever database
 `DATABASE_URL` points at. Run it against a local or CI database only.
 
+## Phase 3 – Public site (done)
+
+- **Rich-text renderer** (`src/components/rich-text`): allowlist renderer for validated editor JSON —
+  no raw HTML ever reaches the page; stored documents are re-validated on read. Headings get the same
+  anchors as the table of contents; citations link to the reference list and back; tables are
+  keyboard-scrollable regions; images use AVIF/WebP/JPEG `<picture>` sources from the media pipeline;
+  YouTube/Vimeo embeds are click-to-load (nocookie/dnt) with an optional "remember on this device".
+- **Kunnskapssenter** (`/kunnskap`, `/kunnskap/[slug]`), **static CMS pages** (`/[slug]`), **FAQ**
+  (native `<details>`, FAQPage JSON-LD), **articles** (`/artikler` with search/category/sort/pagination
+  as a plain GET form, `/artikler/[slug]` with byline, review date, TOC, references, disclosure, tags,
+  related articles), **category** and **tag** pages, **professional directory** and **profiles**
+  (only approved, visible profiles; homepage section now live).
+- **Search** (`/sok`, noindex): Postgres FTS with `norwegian_unaccent` across articles, topic/static
+  pages and FAQ; highlights use control-character markers (never HTML); typo-tolerant title
+  suggestions (`/api/search/suggest`, pg_trgm) in an ARIA combobox; rate limited.
+- **Contact form** (honeypot, Turnstile, rate limit, banned-word/link spam check, stored for the admin
+  inbox; nothing is emailed to the sender address). **Feedback widget** (anonymous counters, one vote
+  per hashed IP per page per day).
+- **SEO**: canonical + Open Graph/Twitter metadata, generated OG images (site, articles, topics),
+  JSON-LD (WebSite + SearchAction, Organization, MedicalWebPage/Article with author and reviewer,
+  BreadcrumbList, FAQPage, Person), `sitemap.xml`, `rss.xml`, `robots.txt` (only the production host
+  is indexable; filtered list views are noindex).
+- **Analytics**: cookieless daily counters per path (`DailyStat`) and article view counts, written
+  after the response; bots and prefetches are skipped.
+- Migration `page_search_feedback`: `PageRevision.searchText`, `Page.helpfulYes/No`.
+- Seed `--demo` adds two clearly fake professionals and four demo articles whose references are
+  explicit placeholders (no invented citations). Fixed `npm run db:seed -- --demo`, which Prisma had
+  rejected.
+- `typedRoutes` re-enabled; runtime hrefs go through `dynamicRoute()`, literal lists through `route()`.
+
+Verified: `typecheck` ✅ · `lint` ✅ · `test` 46/46 ✅ · `build` ✅ · `test:e2e` ✅ — every public template
+axe-clean on desktop and mobile, five key pages also in dark mode, plus interaction tests (citations,
+filters, search + suggestions via keyboard, feedback, FAQ, contact form, directory filter, 404s,
+RSS/sitemap/robots).
+
 ## Local environment notes
 
 - Dev machine has no Docker. Per owner's choice, Postgres 17, MinIO, Mailpit and ffmpeg run as Homebrew
@@ -74,7 +109,7 @@ Note: the E2E flow creates `e2e-*@example.test` users and clears rate-limit coun
 
 ## Known issues / deferred
 
-- `typedRoutes` is temporarily off because navigation links to routes built in phases 2–3. Re-enable at
-  the end of phase 3.
 - The `worker` service in docker-compose needs `worker/index.ts`, which arrives in phase 4.
-- Homepage "featured professionals" section renders nothing until the directory exists (phase 3).
+- Redirects (`Redirect` table) are applied in phase 5 together with their admin screen.
+- Media variants (`Media.variants`) are produced by the worker in phase 4; until then images in
+  content render only if media rows are READY with variants.

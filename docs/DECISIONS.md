@@ -50,3 +50,21 @@ with `unstable_cache` + tags (`article:<id>`, `articles`, `pages`, `settings`, �
 `revalidateTag(tag, { expire: 0 })` / `updateTag`, which gives the "on-demand revalidation" behaviour.
 Trade-off: HTML is not CDN-cacheable; with cached data a page renders in a few ms, which keeps TTFB/LCP well
 inside budget for the expected traffic. Static assets and media are still CDN-cached and immutable.
+
+**D13 – One sitemap, not split.** The plan mentioned split sitemaps. Next's `generateSitemaps` produces
+`/sitemap/<id>.xml` files without an index, and the site will stay far below the 50 000-URL limit for
+years, so a single `sitemap.xml` (rendered on request, never at build time) is simpler and fully valid.
+Revisit if the URL count passes ~40 000.
+
+**D14 – Filtered list views are `noindex`.** `/artikler`, category, tag and directory pages are indexable
+in their default state only; any `q`, filter, sort or page parameter adds `noindex, follow`, and `/sok`
+is always `noindex`. This avoids thin/duplicate pages while keeping every article reachable via links
+and the sitemap.
+
+**D15 – Unstable_cache returns JSON.** Cached query results are serialised, so dates in cached query
+types are ISO strings (`publishedAt: string`), never `Date`. Components convert with `new Date()` when
+formatting. This is enforced by the types in `src/server/queries/*`.
+
+**D16 – Demo content.** `--demo` creates "Demo Tannlege" / "Demo Fysioterapeut" (no login) and four
+demo articles marked as such in the text, with references that are explicit `[PLASSHOLDER]` /
+`[KILDE MÅ LEGGES TIL]` entries. No real-looking citations are generated.
