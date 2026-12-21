@@ -24,6 +24,6 @@ export const EditorEnvContext = createContext<EditorEnv | null>(null);
 
 export function useEditorEnv(): EditorEnv {
   const env = useContext(EditorEnvContext);
-  if (!env) throw new Error("useEditorEnv outside the article editor");
+  if (!env) throw new Error("useEditorEnv outside a rich-text editor");
   return env;
 }

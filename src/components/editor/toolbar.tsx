@@ -24,6 +24,7 @@ import {
   Undo2,
 } from "lucide-react";
 import { useTranslations } from "next-intl";
+import { useId } from "react";
 import type * as React from "react";
 
 import { Select } from "@/components/ui/input";
@@ -65,7 +66,30 @@ function ToolButton({
 
 const Sep = () => <span aria-hidden className="mx-1 h-6 w-px bg-border" />;
 
-export function Toolbar({ editor, open }: { editor: Editor; open: (r: DialogRequest) => void }) {
+/** What a given editor allows; must match the schema its content is validated against. */
+export type EditorFeatures = {
+  headings: boolean;
+  tables: boolean;
+  media: boolean;
+  citations: boolean;
+};
+export const ALL_FEATURES: EditorFeatures = {
+  headings: true,
+  tables: true,
+  media: true,
+  citations: true,
+};
+
+export function Toolbar({
+  editor,
+  open,
+  features = ALL_FEATURES,
+}: {
+  editor: Editor;
+  open: (r: DialogRequest) => void;
+  features?: EditorFeatures;
+}) {
+  const ids = useId();
   const t = useTranslations("editor.toolbar");
   const tt = useTranslations("editor.table");
   const tc = useTranslations("editor.callout");
@@ -102,28 +126,32 @@ export function Toolbar({ editor, open }: { editor: Editor; open: (r: DialogRequ
         aria-label={t("label")}
         className="flex flex-wrap items-center gap-0.5 p-1.5"
       >
-        <label htmlFor="block-type" className="sr-only">
-          {t("blockType")}
-        </label>
-        <Select
-          id="block-type"
-          className="min-h-10 w-auto py-1 text-sm"
-          value={s.block}
-          onChange={(e) => {
-            const v = e.target.value;
-            if (v === "p") c().setParagraph().run();
-            else
-              c()
-                .setHeading({ level: Number(v.slice(1)) as 2 | 3 | 4 })
-                .run();
-          }}
-        >
-          <option value="p">{t("paragraph")}</option>
-          <option value="h2">{t("heading2")}</option>
-          <option value="h3">{t("heading3")}</option>
-          <option value="h4">{t("heading4")}</option>
-        </Select>
-        <Sep />
+        {features.headings && (
+          <>
+            <label htmlFor={`${ids}-block`} className="sr-only">
+              {t("blockType")}
+            </label>
+            <Select
+              id={`${ids}-block`}
+              className="min-h-10 w-auto py-1 text-sm"
+              value={s.block}
+              onChange={(e) => {
+                const v = e.target.value;
+                if (v === "p") c().setParagraph().run();
+                else
+                  c()
+                    .setHeading({ level: Number(v.slice(1)) as 2 | 3 | 4 })
+                    .run();
+              }}
+            >
+              <option value="p">{t("paragraph")}</option>
+              <option value="h2">{t("heading2")}</option>
+              <option value="h3">{t("heading3")}</option>
+              <option value="h4">{t("heading4")}</option>
+            </Select>
+            <Sep />
+          </>
+        )}
         <ToolButton label={t("bold")} active={s.bold} onClick={() => c().toggleBold().run()}>
           <Bold aria-hidden />
         </ToolButton>
@@ -172,31 +200,39 @@ export function Toolbar({ editor, open }: { editor: Editor; open: (r: DialogRequ
         <ToolButton label={t("horizontalRule")} onClick={() => c().setHorizontalRule().run()}>
           <Minus aria-hidden />
         </ToolButton>
-        <ToolButton
-          label={t("table")}
-          active={s.table}
-          onClick={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
-          disabled={s.table}
-        >
-          <Table2 aria-hidden />
-        </ToolButton>
+        {features.tables && (
+          <ToolButton
+            label={t("table")}
+            active={s.table}
+            onClick={() => c().insertTable({ rows: 3, cols: 3, withHeaderRow: true }).run()}
+            disabled={s.table}
+          >
+            <Table2 aria-hidden />
+          </ToolButton>
+        )}
         <Sep />
-        <ToolButton label={t("image")} onClick={() => open({ kind: "image" })}>
-          <ImageIcon aria-hidden />
-        </ToolButton>
-        <ToolButton label={t("gallery")} onClick={() => open({ kind: "gallery" })}>
-          <Images aria-hidden />
-        </ToolButton>
-        <ToolButton label={t("video")} onClick={() => open({ kind: "video" })}>
-          <Film aria-hidden />
-        </ToolButton>
-        <ToolButton label={t("embed")} onClick={() => open({ kind: "embed" })}>
-          <PlayCircle aria-hidden />
-        </ToolButton>
-        <ToolButton label={t("citation")} onClick={() => open({ kind: "citation" })}>
-          <TextQuote aria-hidden />
-        </ToolButton>
-        <Sep />
+        {features.media && (
+          <>
+            <ToolButton label={t("image")} onClick={() => open({ kind: "image" })}>
+              <ImageIcon aria-hidden />
+            </ToolButton>
+            <ToolButton label={t("gallery")} onClick={() => open({ kind: "gallery" })}>
+              <Images aria-hidden />
+            </ToolButton>
+            <ToolButton label={t("video")} onClick={() => open({ kind: "video" })}>
+              <Film aria-hidden />
+            </ToolButton>
+            <ToolButton label={t("embed")} onClick={() => open({ kind: "embed" })}>
+              <PlayCircle aria-hidden />
+            </ToolButton>
+          </>
+        )}
+        {features.citations && (
+          <ToolButton label={t("citation")} onClick={() => open({ kind: "citation" })}>
+            <TextQuote aria-hidden />
+          </ToolButton>
+        )}
+        {(features.media || features.citations) && <Sep />}
         <ToolButton label={t("undo")} disabled={!s.canUndo} onClick={() => c().undo().run()}>
           <Undo2 aria-hidden />
         </ToolButton>
@@ -209,11 +245,11 @@ export function Toolbar({ editor, open }: { editor: Editor; open: (r: DialogRequ
         <div className="flex flex-wrap items-center gap-1 border-t border-border p-1.5 text-sm">
           {s.callout && (
             <>
-              <label htmlFor="callout-variant" className="px-1 font-medium">
+              <label htmlFor={`${ids}-callout`} className="px-1 font-medium">
                 {tc("variant")}
               </label>
               <Select
-                id="callout-variant"
+                id={`${ids}-callout`}
                 className="min-h-9 w-auto py-1 text-sm"
                 value={s.calloutVariant}
                 onChange={(e) => c().updateAttributes("callout", { variant: e.target.value }).run()}

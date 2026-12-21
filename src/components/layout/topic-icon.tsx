@@ -12,7 +12,10 @@ import {
   Stethoscope,
 } from "lucide-react";
 
-const ICONS: Record<string, LucideIcon> = {
+import type { TOPIC_ICON_NAMES } from "@/lib/validation/content";
+
+/** Keyed by the names admins can choose, so the two lists cannot drift apart. */
+const ICONS: Record<(typeof TOPIC_ICON_NAMES)[number], LucideIcon> = {
   Activity,
   Baby,
   BedDouble,
@@ -33,6 +36,6 @@ export function TopicIcon({
   name: string | null | undefined;
   className?: string;
 }) {
-  const Icon = (name && ICONS[name]) || CircleHelp;
+  const Icon = (name && ICONS[name as keyof typeof ICONS]) || CircleHelp;
   return <Icon aria-hidden="true" className={className} />;
 }

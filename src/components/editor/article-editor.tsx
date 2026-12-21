@@ -1,9 +1,6 @@
 "use client";
 
-import { Table, TableCell, TableHeader, TableRow } from "@tiptap/extension-table";
-import { Placeholder } from "@tiptap/extensions";
 import { EditorContent, useEditor } from "@tiptap/react";
-import { StarterKit } from "@tiptap/starter-kit";
 import { CheckCircle2, AlertTriangle, XCircle } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -29,18 +26,9 @@ import {
 } from "@/server/actions/articles";
 import type { MediaItem } from "@/server/queries/media";
 
-import {
-  CitationDialog,
-  EmbedDialog,
-  GalleryDialog,
-  ImageDialog,
-  isAllowedHref,
-  LinkDialog,
-  VideoDialog,
-} from "./dialogs";
 import { type DialogRequest, type EditorEnv, EditorEnvContext } from "./editor-context";
-import { Callout, Citation, EmbedNode, GalleryNode, ImageNode, VideoNode } from "./nodes";
 import { ReferencesPanel } from "./references-panel";
+import { EditorDialogs, editorExtensions } from "./rich-editor";
 import { Toolbar } from "./toolbar";
 
 export type ArticleEditorProps = {
@@ -179,32 +167,7 @@ export function ArticleEditor(props: ArticleEditorProps) {
 
   const editor = useEditor({
     immediatelyRender: false,
-    extensions: [
-      StarterKit.configure({
-        heading: { levels: [2, 3, 4] },
-        code: false,
-        codeBlock: false,
-        strike: false,
-        link: {
-          openOnClick: false,
-          autolink: true,
-          defaultProtocol: "https",
-          isAllowedUri: (url) => isAllowedHref(url),
-          HTMLAttributes: { rel: "noopener noreferrer", target: null },
-        },
-      }),
-      Table.configure({ resizable: false }),
-      TableRow,
-      TableHeader,
-      TableCell,
-      Placeholder.configure({ placeholder: t("placeholder") }),
-      Callout,
-      Citation,
-      ImageNode,
-      GalleryNode,
-      VideoNode,
-      EmbedNode,
-    ],
+    extensions: editorExtensions(t("placeholder")),
     content: props.draft.content,
     editorProps: {
       attributes: {
@@ -516,24 +479,7 @@ export function ArticleEditor(props: ArticleEditorProps) {
         </aside>
       </div>
 
-      {editor && dialog?.kind === "image" && (
-        <ImageDialog editor={editor} request={dialog} onClose={() => setDialog(null)} />
-      )}
-      {editor && dialog?.kind === "gallery" && (
-        <GalleryDialog editor={editor} request={dialog} onClose={() => setDialog(null)} />
-      )}
-      {editor && dialog?.kind === "video" && (
-        <VideoDialog editor={editor} request={dialog} onClose={() => setDialog(null)} />
-      )}
-      {editor && dialog?.kind === "embed" && (
-        <EmbedDialog editor={editor} request={dialog} onClose={() => setDialog(null)} />
-      )}
-      {editor && dialog?.kind === "link" && (
-        <LinkDialog editor={editor} onClose={() => setDialog(null)} />
-      )}
-      {editor && dialog?.kind === "citation" && (
-        <CitationDialog editor={editor} onClose={() => setDialog(null)} />
-      )}
+      <EditorDialogs editor={editor} dialog={dialog} onClose={() => setDialog(null)} />
 
       <Dialog
         open={confirm === "submit"}
