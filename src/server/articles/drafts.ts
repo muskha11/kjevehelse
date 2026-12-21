@@ -1,0 +1,281 @@
+import "server-only";
+
+import { randomUUID } from "node:crypto";
+
+import { docToPlainText, mediaReferences, wordCount } from "@/lib/editor/analyze";
+import { blocksSubmission, submissionChecklist } from "@/lib/editor/checklist";
+import { type DocNode, emptyDoc, parseDoc } from "@/lib/editor/schema";
+import { slugify } from "@/lib/slug";
+import type { DraftInput } from "@/lib/validation/article";
+import type { ReferenceInput } from "@/lib/validation/reference";
+
+import { NotFoundError } from "../api";
+import { audit } from "../audit";
+import { isStaff, type SessionUser } from "../auth/session";
+import { db } from "../db";
+import { notifyAdmins } from "../notifications";
+import { authorize, can, ForbiddenError } from "../policy";
+
+/**
+ * Authoring: drafts, autosave and submission. Review and publishing are phase 5.
+ * The draft revision is the only thing authors write to; a submitted revision is locked.
+ */
+
+export class DraftConflictError extends Error {}
+export class DraftInvalidError extends Error {
+  constructor(readonly code: string) {
+    super(code);
+  }
+}
+
+export async function createDraft(user: SessionUser): Promise<string> {
+  authorize(user, { action: "article:create" });
+  return db.$transaction(async (tx) => {
+    const article = await tx.article.create({
+      data: { slug: `utkast-${randomUUID().slice(0, 12)}`, authorId: user.id, status: "DRAFT" },
+    });
+    const revision = await tx.articleRevision.create({
+      data: {
+        articleId: article.id,
+        version: 1,
+        title: "",
+        summary: "",
+        content: emptyDoc,
+        createdById: user.id,
+      },
+    });
+    await tx.article.update({ where: { id: article.id }, data: { draftRevisionId: revision.id } });
+    await tx.articleEvent.create({
+      data: { articleId: article.id, actorId: user.id, to: "DRAFT" },
+    });
+    return article.id;
+  });
+}
+
+async function loadForEdit(user: SessionUser, articleId: string) {
+  const article = await db.article.findUnique({
+    where: { id: articleId },
+    include: { draftRevision: true },
+  });
+  // Not editable looks the same as missing: no information about other people's drafts.
+  if (!article || !can(user, { action: "article:update", resource: article }))
+    throw new NotFoundError();
+  return article;
+}
+
+/**
+ * Starts a new draft revision of a published article (copy of the live one). The published
+ * revision stays live until the new one is approved.
+ */
+export async function startRevision(user: SessionUser, articleId: string): Promise<void> {
+  const article = await loadForEdit(user, articleId);
+  if (article.draftRevision && !article.draftRevision.lockedAt) return;
+  const sourceId = article.draftRevisionId ?? article.publishedRevisionId;
+  if (!sourceId) throw new NotFoundError();
+  const source = await db.articleRevision.findUniqueOrThrow({
+    where: { id: sourceId },
+    include: { references: true, mediaUsages: true },
+  });
+  const last = await db.articleRevision.aggregate({
+    where: { articleId },
+    _max: { version: true },
+  });
+  await db.$transaction(async (tx) => {
+    const rev = await tx.articleRevision.create({
+      data: {
+        articleId,
+        version: (last._max.version ?? 0) + 1,
+        title: source.title,
+        summary: source.summary,
+        content: source.content ?? emptyDoc,
+        disclosure: source.disclosure,
+        wordCount: source.wordCount,
+        createdById: user.id,
+        references: {
+          createMany: { data: source.references.map(({ id: _id, revisionId: _r, ...r }) => r) },
+        },
+        mediaUsages: {
+          createMany: { data: source.mediaUsages.map((u) => ({ mediaId: u.mediaId })) },
+        },
+      },
+    });
+    await tx.article.update({ where: { id: articleId }, data: { draftRevisionId: rev.id } });
+  });
+}
+
+const nullable = (v: string | undefined) => (v && v.trim() ? v.trim() : null);
+
+function referenceRows(refs: ReferenceInput[]) {
+  return refs.map((r) => ({
+    key: r.key,
+    authors: r.authors,
+    title: r.title,
+    journal: nullable(r.journal),
+    year: r.year ?? null,
+    volume: nullable(r.volume),
+    issue: nullable(r.issue),
+    pages: nullable(r.pages),
+    doi: nullable(r.doi),
+    pmid: nullable(r.pmid),
+    url: nullable(r.url),
+  }));
+}
+
+async function uniqueSlug(base: string, articleId: string): Promise<string> {
+  const root = slugify(base) || "artikkel";
+  for (let i = 1; i < 50; i++) {
+    const candidate = i === 1 ? root : `${root}-${i}`;
+    const taken = await db.article.findUnique({ where: { slug: candidate }, select: { id: true } });
+    if (!taken || taken.id === articleId) return candidate;
+  }
+  return `${root}-${randomUUID().slice(0, 6)}`;
+}
+
+export async function saveDraft(user: SessionUser, input: DraftInput) {
+  const article = await loadForEdit(user, input.articleId);
+  const revision = article.draftRevision;
+  if (!revision || revision.lockedAt) throw new DraftInvalidError("locked");
+  if (revision.updatedAt.toISOString() !== input.expectedUpdatedAt) throw new DraftConflictError();
+
+  let content: DocNode;
+  try {
+    content = parseDoc(input.content);
+  } catch {
+    throw new DraftInvalidError("content");
+  }
+
+  // Media: must exist, be of the right kind, and belong to the author (staff may use any).
+  const refs = mediaReferences(content);
+  if (refs.length > 0) {
+    const media = await db.media.findMany({
+      where: { id: { in: refs.map((r) => r.id) } },
+      select: { id: true, kind: true, ownerId: true, status: true },
+    });
+    const byId = new Map(media.map((m) => [m.id, m]));
+    for (const r of refs) {
+      const m = byId.get(r.id);
+      if (!m || m.kind !== r.kind || ["FAILED", "QUARANTINED"].includes(m.status)) {
+        throw new DraftInvalidError("media");
+      }
+      if (m.ownerId !== article.authorId && !isStaff(user)) throw new DraftInvalidError("media");
+    }
+  }
+
+  const [category, tags] = await Promise.all([
+    input.categoryId
+      ? db.category.findUnique({ where: { id: input.categoryId }, select: { id: true } })
+      : null,
+    db.tag.findMany({ where: { id: { in: input.tagIds } }, select: { id: true } }),
+  ]);
+  if (input.categoryId && !category) throw new DraftInvalidError("category");
+
+  // The slug follows the title until the article is first published (then redirects take over).
+  const slug =
+    !article.publishedRevisionId && input.title.trim().length >= 3
+      ? await uniqueSlug(input.title, article.id)
+      : article.slug;
+
+  const saved = await db.$transaction(async (tx) => {
+    // Guard against a concurrent save between the check above and this write.
+    const updated = await tx.articleRevision.updateMany({
+      where: { id: revision.id, updatedAt: revision.updatedAt, lockedAt: null },
+      data: {
+        title: input.title.trim(),
+        summary: input.summary.trim(),
+        content,
+        disclosure: input.disclosure.trim() || null,
+        rightsConfirmed: input.rightsConfirmed,
+        consentConfirmed: input.consentConfirmed,
+        wordCount: wordCount(docToPlainText(content)),
+      },
+    });
+    if (updated.count === 0) throw new DraftConflictError();
+    await tx.reference.deleteMany({ where: { revisionId: revision.id } });
+    await tx.reference.createMany({
+      data: referenceRows(input.references).map((r) => ({ ...r, revisionId: revision.id })),
+    });
+    await tx.mediaUsage.deleteMany({ where: { revisionId: revision.id } });
+    await tx.mediaUsage.createMany({
+      data: refs.map((r) => ({ mediaId: r.id, revisionId: revision.id })),
+    });
+    await tx.articleTag.deleteMany({ where: { articleId: article.id } });
+    await tx.articleTag.createMany({
+      data: tags.map((t) => ({ articleId: article.id, tagId: t.id })),
+    });
+    await tx.article.update({
+      where: { id: article.id },
+      data: { categoryId: category?.id ?? null, slug },
+    });
+    return tx.articleRevision.findUniqueOrThrow({
+      where: { id: revision.id },
+      select: { updatedAt: true },
+    });
+  });
+  return { updatedAt: saved.updatedAt.toISOString(), slug };
+}
+
+export async function submitArticle(user: SessionUser, articleId: string) {
+  const article = await db.article.findUnique({
+    where: { id: articleId },
+    include: { draftRevision: { include: { references: { select: { key: true } } } } },
+  });
+  if (!article) throw new NotFoundError();
+  authorize(user, { action: "article:submit", resource: article });
+  const rev = article.draftRevision;
+  if (!rev || rev.lockedAt) throw new DraftInvalidError("locked");
+
+  const checklist = submissionChecklist({
+    title: rev.title,
+    summary: rev.summary,
+    categoryId: article.categoryId,
+    content: parseDoc(rev.content),
+    referenceKeys: rev.references.map((r) => r.key),
+    disclosure: rev.disclosure ?? "",
+    rightsConfirmed: rev.rightsConfirmed,
+    consentConfirmed: rev.consentConfirmed,
+  });
+  if (blocksSubmission(checklist)) throw new DraftInvalidError("checklist");
+
+  await db.$transaction(async (tx) => {
+    await tx.articleRevision.update({ where: { id: rev.id }, data: { lockedAt: new Date() } });
+    await tx.article.update({ where: { id: article.id }, data: { status: "SUBMITTED" } });
+    await tx.articleEvent.create({
+      data: {
+        articleId: article.id,
+        actorId: user.id,
+        from: article.status,
+        to: "SUBMITTED",
+        revisionId: rev.id,
+      },
+    });
+    await audit(
+      {
+        actor: user,
+        action: "article.submit",
+        targetType: "Article",
+        targetId: article.id,
+        after: { revision: rev.version },
+      },
+      tx,
+    );
+  });
+  await notifyAdmins(
+    "articleSubmitted",
+    { name: user.name, title: rev.title },
+    `/admin/artikler/${article.id}`,
+  );
+}
+
+export async function deleteDraft(user: SessionUser, articleId: string) {
+  const article = await db.article.findUnique({ where: { id: articleId } });
+  if (!article) throw new NotFoundError();
+  authorize(user, { action: "article:delete", resource: article });
+  if (article.publishedRevisionId && !isStaff(user)) throw new ForbiddenError();
+  await db.article.delete({ where: { id: article.id } });
+  await audit({
+    actor: user,
+    action: "article.delete",
+    targetType: "Article",
+    targetId: article.id,
+  });
+}

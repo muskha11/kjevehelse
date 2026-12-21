@@ -110,6 +110,26 @@ export function referencedMediaIds(doc: DocNode): string[] {
   return [...ids];
 }
 
+/** Media references with the kind each node requires (an image node must point at an image). */
+export function mediaReferences(
+  doc: DocNode,
+): { id: string; kind: "IMAGE" | "VIDEO" | "CAPTION" }[] {
+  const refs = new Map<string, "IMAGE" | "VIDEO" | "CAPTION">();
+  walk(doc.content, (n) => {
+    if (n.type === "image")
+      refs.set((n as Extract<BlockNode, { type: "image" }>).attrs.mediaId, "IMAGE");
+    if (n.type === "gallery")
+      for (const i of (n as Extract<BlockNode, { type: "gallery" }>).attrs.items)
+        refs.set(i.mediaId, "IMAGE");
+    if (n.type === "video") {
+      const a = (n as Extract<BlockNode, { type: "video" }>).attrs;
+      refs.set(a.mediaId, "VIDEO");
+      if (a.captionsMediaId) refs.set(a.captionsMediaId, "CAPTION");
+    }
+  });
+  return [...refs].map(([id, kind]) => ({ id, kind }));
+}
+
 export function hasNodeType(doc: DocNode, type: string): boolean {
   let found = false;
   walk(doc.content, (n) => {

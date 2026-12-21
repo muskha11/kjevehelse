@@ -275,3 +275,65 @@
     font-size: 0.85em;
   }
 }
+
+/* Article editor (TipTap). Content styles come from `prose`; these cover editor-only nodes. */
+@layer components {
+  .article-editor .ProseMirror p.is-editor-empty:first-child::before {
+    content: attr(data-placeholder);
+    float: left;
+    height: 0;
+    pointer-events: none;
+    color: var(--muted-foreground);
+  }
+  .article-editor .editor-callout {
+    margin-block: 1.5rem;
+    border-left: 4px solid var(--info-border);
+    border-radius: 0.5rem;
+    background: var(--info);
+    padding: 0.25rem 1.25rem;
+  }
+  .article-editor .editor-callout[data-variant="warning"] {
+    border-color: var(--warning-border);
+    background: var(--warning);
+  }
+  .article-editor .editor-callout[data-variant="tip"] {
+    border-color: var(--tip-border);
+    background: var(--tip);
+  }
+  .article-editor .editor-media {
+    margin-block: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: 0.75rem;
+    background: var(--surface-sunken);
+    font-size: 1rem;
+  }
+  .article-editor .editor-media.is-selected,
+  .article-editor .ProseMirror-selectednode.editor-media {
+    outline: 3px solid var(--ring);
+    outline-offset: 2px;
+  }
+  .article-editor .editor-media img {
+    margin: 0;
+  }
+  .article-editor .editor-citation {
+    color: var(--primary);
+    font-weight: 600;
+    cursor: default;
+  }
+  .article-editor .editor-citation-missing {
+    color: var(--danger-foreground);
+    text-decoration: wavy underline;
+  }
+  .article-editor table {
+    table-layout: fixed;
+  }
+  .article-editor td,
+  .article-editor th {
+    border: 1px solid var(--border);
+    padding: 0.4rem 0.6rem;
+    vertical-align: top;
+  }
+  .article-editor .selectedCell {
+    background: var(--primary-soft);
+  }
+}

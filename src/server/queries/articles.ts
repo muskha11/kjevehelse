@@ -10,6 +10,7 @@ import type { ProfessionValue } from "@/lib/professions";
 import { TAGS } from "../cache-tags";
 import { db } from "../db";
 import { readDoc } from "./doc";
+import { numberReferences } from "@/lib/references";
 
 /** Card data. Dates are ISO strings because unstable_cache serialises results as JSON. */
 export type ArticleCardData = {
@@ -51,8 +52,12 @@ function cards(rows: CardRow[]): ArticleCardData[] {
 }
 
 /** Only published, non-deleted-author articles are ever public. */
+/**
+ * Live = has a published revision and is not archived. The status may be SUBMITTED/IN_REVIEW etc.
+ * while a newer revision of an already published article is reviewed (docs/DECISIONS.md D17).
+ */
 export const publicArticleWhere = {
-  status: "PUBLISHED",
+  status: { not: "ARCHIVED" },
   publishedRevisionId: { not: null },
   author: { deletedAt: null },
 } as const satisfies Prisma.ArticleWhereInput;
@@ -244,14 +249,7 @@ export function getArticleBySlug(slug: string) {
       const rev = a?.publishedRevision;
       if (!a || !rev) return null;
       const content = readDoc(rev.content, `article:${a.id}`);
-      const order = citationOrder(content);
-      const rank = (key: string) => {
-        const i = order.indexOf(key);
-        return i === -1 ? Number.MAX_SAFE_INTEGER : i;
-      };
-      const references = [...rev.references]
-        .sort((x, y) => rank(x.key) - rank(y.key))
-        .map((r, i) => ({ ...r, number: i + 1 }));
+      const references = numberReferences(citationOrder(content), rev.references);
       const showProfile = a.author.status === "APPROVED" && a.author.profile?.visible;
       return {
         id: a.id,
