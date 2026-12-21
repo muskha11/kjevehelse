@@ -68,3 +68,22 @@ formatting. This is enforced by the types in `src/server/queries/*`.
 **D16 – Demo content.** `--demo` creates "Demo Tannlege" / "Demo Fysioterapeut" (no login) and four
 demo articles marked as such in the text, with references that are explicit `[PLASSHOLDER]` /
 `[KILDE MÅ LEGGES TIL]` entries. No real-looking citations are generated.
+
+**D17 – An article stays live while a new revision is reviewed.** "Public" means a published revision
+exists and the article is not archived, whatever the status of the newer draft (SUBMITTED, IN_REVIEW,
+CHANGES_REQUESTED…). Unpublishing (phase 5) clears `publishedRevisionId` or archives the article.
+
+**D18 – Profile bio is plain paragraphs.** The bio is stored in the restricted rich-text schema but
+edited as plain text (blank line = new paragraph). A second rich editor for a few paragraphs adds weight
+and accessibility surface for little gain; links belong in the website/booking fields.
+
+**D19 – Upload quota applies to professionals, not staff.** Staff manage site-wide media (homepage,
+pages); the quota (admin setting, default 2 GB) protects storage from individual accounts.
+
+**D20 – Browser uploads go directly to object storage.** Presigned PUTs are signed with exact size and
+type; larger files use multipart. The app never buffers uploads, which keeps memory flat for 500 MB
+videos. Cost: the private bucket needs CORS (origin, PUT, expose ETag) – part of `storage:setup`.
+
+**D21 – Jobs run on pg-boss in the main Postgres.** No Redis to operate; jobs are transactional with
+the data they concern and survive restarts. The app only enqueues; the worker owns schedules and
+maintenance. If enqueueing fails the upload stays in SCANNING and the 5-minute sweep picks it up.

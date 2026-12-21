@@ -6,7 +6,10 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { ProfessionalActions } from "@/components/admin/professional-actions";
 import { PageHeader } from "@/components/app/app-shell";
 import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
+import { CREDENTIAL_FIELDS, type CredentialField } from "@/lib/validation/profile";
+import { resolvePendingChangesAction } from "@/server/actions/profile";
 import { requireStaff } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { signedPrivateUrl } from "@/server/storage/s3";
@@ -43,13 +46,31 @@ export default async function ProfessionalDetailPage({
   });
   if (!user || !user.profile || user.deletedAt) notFound();
 
-  const [t, tStatus, tProf, format] = await Promise.all([
+  const [t, tStatus, tProf, format, tEditor] = await Promise.all([
     getTranslations("admin.professionals"),
     getTranslations("admin.status"),
     getTranslations("professions"),
     getFormatter(),
+    getTranslations("profileEditor"),
   ]);
   const p = user.profile;
+  const pendingRaw = (p.pendingChanges as Record<string, string> | null) ?? {};
+  const currentCredentials: Record<CredentialField, string> = {
+    name: user.name,
+    profession: tProf(p.profession),
+    professionOther: p.professionOther ?? "",
+    hprNumber: p.hprNumber ?? "",
+    authorization: p.authorization ?? "",
+    title: p.title ?? "",
+  };
+  const pending = CREDENTIAL_FIELDS.filter((f) => f in pendingRaw).map(
+    (f) =>
+      [
+        f,
+        currentCredentials[f],
+        f === "profession" && pendingRaw[f] ? tProf(pendingRaw[f] as never) : (pendingRaw[f] ?? ""),
+      ] as const,
+  );
   const documents = await Promise.all(
     p.documents.map(async (d) => ({
       id: d.id,
@@ -138,6 +159,53 @@ export default async function ProfessionalDetailPage({
               )}
             </dl>
           </Card>
+          {pending.length > 0 && (
+            <Card>
+              <h2 className="mb-4 text-lg">{t("pendingTitle")}</h2>
+              <div
+                className="overflow-x-auto"
+                role="region"
+                aria-label={t("pendingTitle")}
+                tabIndex={0}
+              >
+                <table className="w-full text-left text-sm">
+                  <thead>
+                    <tr>
+                      <th scope="col" className="py-2 pr-4">
+                        {t("pendingField")}
+                      </th>
+                      <th scope="col" className="py-2 pr-4">
+                        {t("pendingCurrent")}
+                      </th>
+                      <th scope="col" className="py-2">
+                        {t("pendingNew")}
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {pending.map(([field, current, next]) => (
+                      <tr key={field} className="border-t border-border">
+                        <th scope="row" className="py-2 pr-4 font-semibold">
+                          {tEditor(`fields.${field}`)}
+                        </th>
+                        <td className="py-2 pr-4 break-words">{current || "–"}</td>
+                        <td className="py-2 break-words">{next || "–"}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <form action={resolvePendingChangesAction} className="mt-4 flex flex-wrap gap-2">
+                <input type="hidden" name="userId" value={user.id} />
+                <Button type="submit" name="decision" value="approve">
+                  {t("approveChanges")}
+                </Button>
+                <Button type="submit" name="decision" value="reject" variant="outline">
+                  {t("rejectChanges")}
+                </Button>
+              </form>
+            </Card>
+          )}
           <Card>
             <h2 className="mb-4 text-lg">{t("documents")}</h2>
             {documents.length === 0 ? (

@@ -8,8 +8,8 @@
 | 1 Foundation         | ✅ done (2026-12-21)     |
 | 2 Auth & RBAC        | ✅ done (2026-12-21)     |
 | 3 Public site        | ✅ done (2026-12-21)     |
-| 4 Editor & media     | ⏳ next                  |
-| 5 Moderation & admin | ⏳                       |
+| 4 Editor & media     | ✅ done (2026-12-21)     |
+| 5 Moderation & admin | ⏳ next                  |
 | 6 Hardening & launch | ⏳                       |
 
 ## Phase 1 – Foundation (done)
@@ -100,6 +100,40 @@ axe-clean on desktop and mobile, five key pages also in dark mode, plus interact
 filters, search + suggestions via keyboard, feedback, FAQ, contact form, directory filter, 404s,
 RSS/sitemap/robots).
 
+## Phase 4 – Editor & media (done)
+
+- **Media pipeline** (`worker/`, `src/server/media/`): pg-boss queue in the main database. Every upload is
+  verified again by content (magic bytes / WebVTT), size-checked against the admin upload settings,
+  scanned with ClamAV (clamd INSTREAM) when enabled, then processed. Images: EXIF rotation, metadata
+  stripped, 320–1920 px in AVIF/WebP/JPEG, blur placeholder, 50 MP decompression-bomb limit. Video:
+  ffprobe, H.264/AAC MP4 at 720p and 1080p (never upscaled), metadata stripped, faststart, poster frame.
+  Captions: full UTF-8 + WebVTT check, then published. Originals stay private; derivatives get
+  content-hash names and `immutable` caching. Infected files are deleted, quarantined and audited.
+  A sweep every 5 minutes re-queues stuck items and removes uploads abandoned for 24 h.
+- **Uploads** (`/api/uploads/presign|parts|complete|abort`, `/api/media`): presigned PUT signed with exact
+  size and type, multipart (16 MiB parts, 3 in parallel, per-part retry) above 32 MiB, per-user quota,
+  rate limit, origin check, early magic-byte rejection on completion.
+- **Reference lookup** (`/api/references/lookup`): DOI → Crossref, PMID → PubMed, only those two hosts,
+  identifiers validated and URL-encoded, redirects refused, 8 s timeout, 1 MiB cap, schema-checked.
+- **Article editor** (`/dashboard/artikler`, `/dashboard/artikler/[id]`, `…/forhandsvis`): TipTap 3 with
+  headings 2–4, marks, links (same URL rules as the stored schema), lists, quotes, callouts, tables,
+  images (alt text or "decorative" required), galleries, self-hosted video with captions, click-to-load
+  YouTube/Vimeo, citations. Autosave (debounced, one save at a time, optimistic concurrency against a
+  second tab), reference manager, live submission checklist, server-rendered preview, submit for review
+  (locks the revision, notifies admins, audited). Editing a published article starts a new draft
+  revision while the published one stays live.
+- **Media library** (`/dashboard/media`): multi-file upload with progress, default alt text, delete
+  (refused while a file is used in an article or as a profile photo), quota display, staff "all users" view.
+- **Profile editor** (`/dashboard/profil`): open fields go live immediately; credential fields (name,
+  profession, HPR, authorisation, title) of approved users wait in `pendingChanges`, shown to the admin
+  on the professional's page with approve/reject (D6). Profile photo from the media library.
+
+Verified: `typecheck` ✅ · `lint` ✅ · `test` 64/64 ✅ · `build` ✅ · `test:e2e` 58 passed ✅ (Playwright now
+also starts the worker) — including: compose → autosave → reload → preview → submit; presign rejects
+SVG, oversize and foreign origins; HTML disguised as JPEG is refused; a presigned URL rejects a different
+size; library upload/alt/delete with in-use guard; profile pending changes approved by an admin with 2FA.
+Real files through the worker: rotated JPEG, MOV with GPS tag (stripped), VTT, SVG (refused).
+
 ## Local environment notes
 
 - Dev machine has no Docker. Per owner's choice, Postgres 17, MinIO, Mailpit and ffmpeg run as Homebrew
@@ -109,7 +143,8 @@ RSS/sitemap/robots).
 
 ## Known issues / deferred
 
-- The `worker` service in docker-compose needs `worker/index.ts`, which arrives in phase 4.
 - Redirects (`Redirect` table) are applied in phase 5 together with their admin screen.
-- Media variants (`Media.variants`) are produced by the worker in phase 4; until then images in
-  content render only if media rows are READY with variants.
+- HLS video output (optional flag in the plan) is not implemented; MP4 at 720p/1080p is served.
+- ClamAV has not run on this machine (not installed via Homebrew); the clamd client is unit-tested and
+  `CLAMAV_ENABLED=true` is enforced for deployed environments. Verify with the EICAR file in staging.
+- Profile bio is edited as plain paragraphs (D18).

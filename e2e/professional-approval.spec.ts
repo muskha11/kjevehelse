@@ -94,6 +94,7 @@ test("register → verify → admin approves with 2FA", async ({ page, browser }
   await expectNoA11yViolations(a);
   await a.getByRole("link", { name: proName }).click();
   await expect(a.getByRole("heading", { level: 1, name: proName })).toBeVisible();
+  const proAdminUrl = a.url();
   await expectNoA11yViolations(a);
   await a.getByRole("button", { name: "Godkjenn" }).click();
   await expect(a.getByText("Fagpersonen er godkjent")).toBeVisible();
@@ -102,11 +103,32 @@ test("register → verify → admin approves with 2FA", async ({ page, browser }
   // 7. The approval is in the audit log shown on the overview
   await a.goto("/admin");
   await expect(a.getByText("professional.approved").first()).toBeVisible();
-  await adminContext.close();
 
   // 8. Professional now sees the approved state
   await page.goto("/dashboard");
   await expect(page.getByText("Kontoen din er godkjent. Du kan publisere")).toBeVisible();
   // …and the in-app notification created by the approval
   await expect(page.getByText("Kontoen din er godkjent.", { exact: true })).toBeVisible();
+
+  // 9. A credential change after approval waits for the admin, who approves it
+  await page.goto("/dashboard/profil");
+  await page.getByLabel(/^Tittel/).fill("Spesialist i kjeve- og ansiktsradiologi");
+  await page.getByRole("button", { name: "Lagre profil" }).click();
+  await expect(page.getByText(/vises når en administrator har godkjent dem/)).toBeVisible();
+  await a.goto(proAdminUrl);
+  await expect(
+    a.getByRole("heading", { level: 2, name: "Endringer som venter på godkjenning" }),
+  ).toBeVisible();
+  await expect(
+    a.getByRole("cell", { name: "Spesialist i kjeve- og ansiktsradiologi" }),
+  ).toBeVisible();
+  await expectNoA11yViolations(a);
+  await a.getByRole("button", { name: "Godkjenn endringene" }).click();
+  await expect(a.getByRole("heading", { name: "Endringer som venter på godkjenning" })).toHaveCount(
+    0,
+  );
+  await adminContext.close();
+  await page.goto("/dashboard/profil");
+  await expect(page.getByLabel(/^Tittel/)).toHaveValue("Spesialist i kjeve- og ansiktsradiologi");
+  await expect(page.getByText("Disse endringene venter på godkjenning")).toHaveCount(0);
 });
