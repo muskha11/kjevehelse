@@ -78,11 +78,11 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
       minio: { condition: service_healthy }
-    command:
-      [
+    command: [
         "sh",
         "-c",
-        "npx prisma migrate deploy && node dist/scripts/setup-storage.js && node dist/prisma/seed.js",
+        # Local reference environment: also seed (idempotent, create-only).
+        "npx prisma migrate deploy && npx tsx scripts/setup-storage.ts && npx tsx prisma/seed.ts",
       ]
 
   app:

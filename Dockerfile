@@ -59,4 +59,6 @@ COPY package.json tsconfig.json prisma.config.ts ./
 COPY prisma ./prisma
 COPY scripts ./scripts
 COPY messages ./messages
-CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx scripts/setup-storage.ts && npx tsx prisma/seed.ts"]
+# Migrations and bucket setup only. Seeding is a separate, explicit first-deploy step
+# (docs/DEPLOYMENT.md §3): re-running it on every release would recreate deleted pages.
+CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx scripts/setup-storage.ts"]

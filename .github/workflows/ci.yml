@@ -72,6 +72,15 @@ jobs:
       - run: npx prisma migrate deploy
       - run: npm run storage:setup
       - run: npm run db:seed -- --demo
+      - name: Install PostgreSQL 17 client tools
+        run: |
+          sudo apt-get install -y postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y postgresql-client-17
+      - name: Backup and restore check
+        run: |
+          npm run db:backup -- "$RUNNER_TEMP/backups"
+          npm run db:restore-check -- "$(ls -1 "$RUNNER_TEMP"/backups/*.dump | head -1)"
       - run: npm run build
       - run: npx playwright install --with-deps chromium
       - run: npm run test:e2e
