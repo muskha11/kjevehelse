@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { ArticleList } from "@/components/content/article-list";
@@ -9,6 +8,7 @@ import { parsePage } from "@/components/ui/pagination";
 import { oneOf, param } from "@/lib/search-params";
 import { pageMetadata } from "@/lib/seo";
 import { ARTICLE_SORTS, getCategories, listArticles } from "@/server/queries/articles";
+import { redirectOrNotFound } from "@/server/redirects";
 
 async function load(slug: string) {
   return (await getCategories()).find((c) => c.slug === slug) ?? null;
@@ -37,7 +37,7 @@ export default async function CategoryPage({
 }: PageProps<"/kategori/[slug]">) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const category = await load(slug);
-  if (!category) notFound();
+  if (!category) return redirectOrNotFound();
   const q = param(sp.q);
   const sort = oneOf(sp.sortering, ARTICLE_SORTS, "newest");
   const page = parsePage(sp.side);

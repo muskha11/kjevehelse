@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { ArticleCard } from "@/components/content/article-card";
@@ -20,6 +19,7 @@ import { recordView } from "@/server/analytics";
 import { getArticleBySlug, getRelatedArticles } from "@/server/queries/articles";
 import { getMediaMap } from "@/server/queries/media";
 import { getSettings } from "@/server/settings";
+import { redirectOrNotFound } from "@/server/redirects";
 
 export async function generateMetadata({
   params,
@@ -41,7 +41,7 @@ export async function generateMetadata({
 export default async function ArticlePage({ params }: PageProps<"/artikler/[slug]">) {
   const { slug } = await params;
   const article = await getArticleBySlug(slug);
-  if (!article) notFound();
+  if (!article) return redirectOrNotFound();
   const [t, site, media, related] = await Promise.all([
     getTranslations(),
     getSettings("site"),

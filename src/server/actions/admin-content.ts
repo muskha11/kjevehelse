@@ -195,7 +195,6 @@ export async function saveCategoryAction(_prev: FormState, formData: FormData): 
     if (unique) return unique;
     throw err;
   }
-  revalidateTag(TAGS.redirects, { expire: 0 });
   revalidateTaxonomy();
   return { status: "success", message: "admin.content.categorySaved" };
 }
@@ -270,7 +269,6 @@ export async function saveTagAction(_prev: FormState, formData: FormData): Promi
     if (unique) return unique;
     throw err;
   }
-  revalidateTag(TAGS.redirects, { expire: 0 });
   revalidateTaxonomy();
   return { status: "success", message: "admin.content.tagSaved" };
 }

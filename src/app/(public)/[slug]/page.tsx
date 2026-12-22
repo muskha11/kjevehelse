@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 
 import { Breadcrumbs } from "@/components/content/breadcrumbs";
 import { ContentHeader } from "@/components/content/content-header";
@@ -11,6 +10,7 @@ import { pageMetadata } from "@/lib/seo";
 import { recordView } from "@/server/analytics";
 import { getMediaMap } from "@/server/queries/media";
 import { getPublishedPage } from "@/server/queries/pages";
+import { redirectOrNotFound } from "@/server/redirects";
 
 /** CMS-managed static pages (om-oss, personvern, …). Unknown or unpublished slugs → 404. */
 const SLUG = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -33,7 +33,7 @@ export async function generateMetadata({ params }: PageProps<"/[slug]">): Promis
 export default async function StaticPage({ params }: PageProps<"/[slug]">) {
   const { slug } = await params;
   const page = await load(slug);
-  if (!page) notFound();
+  if (!page) return redirectOrNotFound();
   const [media] = await Promise.all([
     getMediaMap(referencedMediaIds(page.content)),
     recordView(`/${slug}`),

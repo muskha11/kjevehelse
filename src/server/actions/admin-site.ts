@@ -58,7 +58,6 @@ export async function createRedirectAction(
     targetId: created.id,
     after: parsed.data,
   });
-  revalidateTag(TAGS.redirects, { expire: 0 });
   revalidatePath("/admin/viderekoblinger");
   return { status: "success", message: "admin.redirects.saved" };
 }
@@ -75,7 +74,6 @@ export async function deleteRedirectAction(formData: FormData): Promise<void> {
     targetId: redirectId,
     before: removed,
   });
-  revalidateTag(TAGS.redirects, { expire: 0 });
   revalidatePath("/admin/viderekoblinger");
 }
 

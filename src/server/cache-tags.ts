@@ -9,5 +9,4 @@ export const TAGS = {
   professionals: "professionals",
   professional: (slug: string) => `professional:${slug}`,
   taxonomy: "taxonomy",
-  redirects: "redirects",
 } as const;

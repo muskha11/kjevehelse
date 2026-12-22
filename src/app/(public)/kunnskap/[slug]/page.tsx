@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { Breadcrumbs } from "@/components/content/breadcrumbs";
@@ -18,6 +17,7 @@ import { recordView } from "@/server/analytics";
 import { getMediaMap } from "@/server/queries/media";
 import { getPublishedPage, getPublishedPages } from "@/server/queries/pages";
 import { getSettings } from "@/server/settings";
+import { redirectOrNotFound } from "@/server/redirects";
 
 export async function generateMetadata({
   params,
@@ -42,7 +42,7 @@ export default async function TopicPage({ params }: PageProps<"/kunnskap/[slug]"
     getTranslations(),
     getSettings("site"),
   ]);
-  if (!page) notFound();
+  if (!page) return redirectOrNotFound();
   const [media] = await Promise.all([
     getMediaMap(referencedMediaIds(page.content)),
     recordView(`/kunnskap/${slug}`),

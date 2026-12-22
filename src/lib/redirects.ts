@@ -64,3 +64,21 @@ export function chainError(
   }
   return null;
 }
+
+/** Decodes a request path for lookup; malformed escapes fall back to the raw path. */
+export function decodePath(path: string): string {
+  try {
+    return decodeURIComponent(path);
+  } catch {
+    return path;
+  }
+}
+
+/**
+ * Where a redirect sends the visitor. Internal targets keep the request's query string (campaign
+ * parameters etc.) unless the target has its own; external targets are used as they are.
+ */
+export function redirectTarget(toPath: string, search: string): string {
+  if (!toPath.startsWith("/") || toPath.includes("?") || !search || search === "?") return toPath;
+  return `${toPath}${search.startsWith("?") ? search : `?${search}`}`;
+}

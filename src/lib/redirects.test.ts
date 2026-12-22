@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { chainError, normalisePath, redirectSchema } from "./redirects";
+import { chainError, decodePath, normalisePath, redirectSchema, redirectTarget } from "./redirects";
 
 describe("redirects", () => {
   it("normalises lookup paths", () => {
@@ -33,5 +33,26 @@ describe("redirects", () => {
     expect(chainError({ fromPath: "/c", toPath: "/d" }, existing)).toBe("chainFrom");
     expect(chainError({ fromPath: "/b", toPath: "/d" }, existing)).toBe("duplicate");
     expect(chainError({ fromPath: "/x", toPath: "/y" }, existing)).toBeNull();
+  });
+});
+
+describe("redirectTarget", () => {
+  it("keeps the query string for internal targets without their own", () => {
+    expect(redirectTarget("/kunnskap", "?utm_source=nyhetsbrev")).toBe(
+      "/kunnskap?utm_source=nyhetsbrev",
+    );
+    expect(redirectTarget("/kunnskap", "")).toBe("/kunnskap");
+    expect(redirectTarget("/kunnskap?a=1", "?b=2")).toBe("/kunnskap?a=1");
+  });
+
+  it("uses external targets as they are", () => {
+    expect(redirectTarget("https://example.no/", "?a=1")).toBe("https://example.no/");
+  });
+});
+
+describe("decodePath", () => {
+  it("decodes escapes and tolerates malformed ones", () => {
+    expect(decodePath("/s%C3%B8vn")).toBe("/søvn");
+    expect(decodePath("/%E0%A4%A")).toBe("/%E0%A4%A");
   });
 });

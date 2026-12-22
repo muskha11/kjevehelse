@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-import { expect, type Page, test } from "@playwright/test";
+import { type APIRequestContext, expect, type Page, test } from "@playwright/test";
 
 import {
   createContactMessage,
@@ -11,6 +11,7 @@ import {
   getUser,
   resetRateLimits,
 } from "./support/db";
+import { expectNoA11yViolations } from "./a11y";
 import { signInNewStaff } from "./support/staff";
 
 test.describe.configure({ mode: "serial" });
@@ -27,6 +28,12 @@ function acceptConfirms(page: Page) {
   page.on("dialog", (dialog) => void dialog.accept());
 }
 
+/** "<status> <location>" without following redirects; the status makes a failure readable. */
+async function redirectOf(request: APIRequestContext, path: string): Promise<string> {
+  const res = await request.get(path, { maxRedirects: 0 });
+  return `${res.status()} ${res.headers().location ?? ""}`;
+}
+
 async function typeInEditor(page: Page, label: string, text: string) {
   const editor = page.getByRole("textbox", { name: label });
   await editor.click();
@@ -34,13 +41,13 @@ async function typeInEditor(page: Page, label: string, text: string) {
 }
 
 test("pages: create, publish, move with automatic redirect", async ({ page, request }) => {
-  test.setTimeout(150_000);
   acceptConfirms(page);
   await signInNewStaff(page, "ADMIN", password);
   await page.goto("/admin/sider?type=STATIC");
   await page.getByRole("button", { name: "Ny fast side" }).click();
   await expect(page).toHaveURL(/\/admin\/sider\/[^/?]+$/);
 
+  await expectNoA11yViolations(page);
   const slug = `e2e-side-${tag}`;
   await page.getByLabel("Tittel", { exact: true }).fill(`E2E-side ${tag}`);
   await page.getByLabel("Ingress").fill("En kort ingress til testsiden som er lang nok.");
@@ -61,18 +68,13 @@ test("pages: create, publish, move with automatic redirect", async ({ page, requ
   await page.getByLabel("Adresse (slug)").fill(`${slug}-ny`);
   await page.getByRole("button", { name: "Lagre og publiser" }).click();
   // The success message is already showing from the first publish, so wait on the data.
+  // Redirects apply at once (D23).
   await expect
     .poll(() => getRedirect(`/${slug}`))
     .toMatchObject({ toPath: `/${slug}-ny`, permanent: true });
   expect((await request.get(`/${slug}-ny`)).status()).toBe(200);
 
-  // The proxy picks redirect changes up within a minute.
-  await expect
-    .poll(
-      async () => (await request.get(`/${slug}`, { maxRedirects: 0 })).headers().location ?? "",
-      { timeout: 75_000, intervals: [5_000] },
-    )
-    .toContain(`/${slug}-ny`);
+  expect(await redirectOf(request, `/${slug}`)).toMatch(new RegExp(`^308 .*/${slug}-ny$`));
 
   // Unpublish → gone.
   await page.getByRole("button", { name: "Avpubliser" }).click();
@@ -83,6 +85,7 @@ test("pages: create, publish, move with automatic redirect", async ({ page, requ
 test("FAQ: category and question appear publicly once published", async ({ page }) => {
   await signInNewStaff(page, "EDITOR", password);
   await page.goto("/admin/faq");
+  await expectNoA11yViolations(page);
   const newCategory = page
     .locator("form")
     .filter({ has: page.getByRole("button", { name: "Ny kategori" }) });
@@ -112,7 +115,6 @@ test("FAQ: category and question appear publicly once published", async ({ page 
 });
 
 test("inbox, spam filter and manual redirects", async ({ page, request }) => {
-  test.setTimeout(150_000);
   acceptConfirms(page);
   await signInNewStaff(page, "ADMIN", password);
 
@@ -134,18 +136,13 @@ test("inbox, spam filter and manual redirects", async ({ page, request }) => {
   await page.getByLabel("Til adresse").fill("/kunnskap");
   await page.getByRole("button", { name: "Lagre viderekobling" }).click();
   await expect(page.getByText(`/e2e-gammel-${tag}`)).toBeVisible();
-  await expect
-    .poll(
-      async () =>
-        (await request.get(`/e2e-gammel-${tag}?a=1`, { maxRedirects: 0 })).headers().location ?? "",
-      { timeout: 75_000, intervals: [5_000] },
-    )
-    .toMatch(/\/kunnskap\?a=1$/);
+  expect(await redirectOf(request, `/e2e-gammel-${tag}?a=1`)).toMatch(/^308 .*\/kunnskap\?a=1$/);
 });
 
 test("settings: announcement shows on the public site", async ({ page }) => {
   await signInNewStaff(page, "ADMIN", password);
   await page.goto("/admin/innstillinger");
+  await expectNoA11yViolations(page);
   const text = `E2E-kunngjøring ${tag}`;
   await page.getByLabel("Vis kunngjøringen").check();
   await page.getByLabel(/^Tekst \(/).fill(text);
@@ -183,4 +180,9 @@ test("users: an admin can change a role; editors cannot open user admin", async 
 
   await page.goto(`/admin/logg?handling=user.roleChanged&mal=${dentist.id}`);
   await expect(page.getByRole("cell", { name: "user.roleChanged" })).toBeVisible();
+  await expectNoA11yViolations(page);
+  for (const path of ["/admin/brukere", "/admin/forside", "/admin/kategorier", "/admin"] as const) {
+    await page.goto(path);
+    await expectNoA11yViolations(page);
+  }
 });

@@ -3,8 +3,11 @@ import { getTranslations } from "next-intl/server";
 
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
+import { applyRedirect } from "@/server/redirects";
 
 export default async function NotFound() {
+  // A moved address answers with its redirect instead of the 404 page.
+  await applyRedirect();
   const t = await getTranslations();
   return (
     <Container className="max-w-2xl py-24 text-center">

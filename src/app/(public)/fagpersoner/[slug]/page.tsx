@@ -1,6 +1,5 @@
 import { BadgeCheck, CalendarCheck, ExternalLink, MapPin } from "lucide-react";
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { ArticleCard } from "@/components/content/article-card";
@@ -13,6 +12,7 @@ import { env } from "@/env";
 import { absoluteUrl, pageMetadata } from "@/lib/seo";
 import { recordView } from "@/server/analytics";
 import { getProfessional } from "@/server/queries/professionals";
+import { redirectOrNotFound } from "@/server/redirects";
 
 export async function generateMetadata({
   params,
@@ -35,7 +35,7 @@ const HPR_REGISTER =
 export default async function ProfessionalPage({ params }: PageProps<"/fagpersoner/[slug]">) {
   const { slug } = await params;
   const p = await getProfessional(slug);
-  if (!p) notFound();
+  if (!p) return redirectOrNotFound();
   const [t] = await Promise.all([getTranslations(), recordView(`/fagpersoner/${slug}`)]);
   const role = p.title ?? t(`professions.${p.profession}`);
 

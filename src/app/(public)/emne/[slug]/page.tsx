@@ -1,5 +1,4 @@
 import type { Metadata } from "next";
-import { notFound } from "next/navigation";
 import { getTranslations } from "next-intl/server";
 
 import { ArticleList } from "@/components/content/article-list";
@@ -9,6 +8,7 @@ import { parsePage } from "@/components/ui/pagination";
 import { oneOf, param } from "@/lib/search-params";
 import { pageMetadata } from "@/lib/seo";
 import { ARTICLE_SORTS, getTag, listArticles } from "@/server/queries/articles";
+import { redirectOrNotFound } from "@/server/redirects";
 
 export async function generateMetadata({
   params,
@@ -29,7 +29,7 @@ export async function generateMetadata({
 export default async function TagPage({ params, searchParams }: PageProps<"/emne/[slug]">) {
   const [{ slug }, sp] = await Promise.all([params, searchParams]);
   const tag = await getTag(slug);
-  if (!tag) notFound();
+  if (!tag) return redirectOrNotFound();
   const q = param(sp.q);
   const sort = oneOf(sp.sortering, ARTICLE_SORTS, "newest");
   const page = parsePage(sp.side);

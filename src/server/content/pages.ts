@@ -181,7 +181,6 @@ export async function savePage(
       tx,
     );
   });
-  if (oldPath !== newPath) revalidateTag(TAGS.redirects, { expire: 0 });
   if (publish || wasLive) revalidatePage(page.slug, input.slug);
   return { published: publish };
 }
