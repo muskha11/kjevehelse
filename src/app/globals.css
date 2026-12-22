@@ -337,3 +337,26 @@
     background: var(--primary-soft);
   }
 }
+
+/*
+ * Toasts use the site's colour tokens. Sonner's built-in rich colours fall just short of WCAG AA
+ * text contrast, and ignore the site theme. The doubled attribute out-ranks the stylesheet Sonner
+ * injects at runtime, which would otherwise win on source order.
+ */
+:root [data-sonner-toaster][data-sonner-toaster] {
+  --normal-bg: var(--surface);
+  --normal-text: var(--foreground);
+  --normal-border: var(--border);
+  --success-bg: var(--tip);
+  --success-text: var(--tip-foreground);
+  --success-border: var(--tip-border);
+  --info-bg: var(--info);
+  --info-text: var(--info-foreground);
+  --info-border: var(--info-border);
+  --warning-bg: var(--warning);
+  --warning-text: var(--warning-foreground);
+  --warning-border: var(--warning-border);
+  --error-bg: var(--danger);
+  --error-text: var(--danger-foreground);
+  --error-border: var(--danger-border);
+}

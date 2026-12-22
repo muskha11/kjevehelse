@@ -46,8 +46,9 @@ test("submit → changes requested → resubmit → publish → unpublish", asyn
   page.on("dialog", (d) => void d.accept());
   await signInNewStaff(page, "ADMIN", password);
 
-  // The submission is waiting in the review queue.
-  await page.goto("/admin/artikler");
+  // The submission is waiting in the review queue (searched, since the queue lists the oldest first
+  // and earlier runs leave submissions behind in a reused database).
+  await page.goto(`/admin/artikler?q=${encodeURIComponent(title)}`);
   await expectNoA11yViolations(page);
   await page.getByRole("link", { name: title }).click();
   await expect(page.getByRole("heading", { level: 1, name: title })).toBeVisible();
