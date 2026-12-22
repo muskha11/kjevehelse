@@ -10,7 +10,7 @@
 | 3 Public site        | ✅ done (2026-12-21)     |
 | 4 Editor & media     | ✅ done (2026-12-21)     |
 | 5 Moderation & admin | ✅ done (2026-12-21)     |
-| 6 Hardening & launch | ⏳ next                  |
+| 6 Hardening & launch | ✅ done (2026-12-21)     |
 
 ## Phase 1 – Foundation (done)
 
@@ -167,6 +167,42 @@ automatic redirect served by the proxy → unpublish → 404; FAQ hidden until p
 word; manual redirect keeps the query string; announcement bar; role change audited; editors get 403 on
 user admin.
 
+## Phase 6 – Hardening & launch (done)
+
+- **GDPR self-service** (`/dashboard/konto`, D29): JSON export of everything stored about the account
+  (rate limited, audited); account deletion with password and «SLETT» confirmation, confirmation email,
+  `/konto-slettet`.
+- **Retention** (`worker/maintenance.ts`): contact messages 12 months, read notifications 180 days, audit
+  log 5 years, expired sessions/verifications/rate-limit rows. Database guard on the audit log (D30).
+- **Error reporting** (D31): `src/instrumentation.ts` + `src/server/observability.ts`, worker job failures.
+- **Backups**: `scripts/backup.sh`, `scripts/restore-check.sh` (also in CI, with the Postgres 17 client).
+- **Load test**: `scripts/load-test.mjs` (autocannon, fails on errors or p99 > 1 s).
+- **Docs**: [`SECURITY.md`](SECURITY.md) (threats, controls, probes), [`DEPLOYMENT.md`](DEPLOYMENT.md),
+  [`ADMINVEILEDNING.md`](ADMINVEILEDNING.md) (nb), README.
+- **Fixes**: the compose `migrate` command pointed at files that do not exist; the `migrate` image no
+  longer seeds on every release (it would recreate deleted pages). Admin menu says «Aktivitetslogg» like
+  the page. Axe checks added for the admin screens. Accessibility failures now name the element.
+  Admin tables' scroll area is keyboard-focusable (axe `scrollable-region-focusable` on mobile).
+- **Redirects redesigned** (D23): the proxy's in-memory redirect map stayed stale for minutes under
+  load (E2E failures), and Next.js says Proxy must not rely on shared module state. Redirects are now
+  looked up only where a request would 404 (not-found pages and `redirectOrNotFound` in the dynamic
+  public pages), take effect at once and count hits there. `/api/internal/redirects` and the
+  `redirects` cache tag are gone. The full E2E run went from 5–10 minutes to under 2.
+- **Toast contrast**: Sonner's built-in rich colours were just under WCAG AA. Toasts now use the site's
+  colour tokens (and follow the site theme). Found because the axe helper now waits for running
+  transitions to finish; before, it caught toasts mid-fade, which hid the failure or faked one. This
+  was the "transient contrast hit" noted in phase 5.
+- **Dependencies**: `mysql2` overridden to 3.27.0 (high-severity advisory; pulled in by Prisma and
+  Better Auth, never loaded with Postgres). The review E2E finds its article by search instead of
+  assuming the oldest-first queue fits on one page.
+
+Verified: `typecheck` ✅ · `lint` ✅ · `test` 86/86 ✅ · `build` ✅ · `test:e2e` 71 passed, 17 skipped (desktop-only on mobile) ✅ ·
+`npm audit --omit=dev` 0 vulnerabilities · security headers and anonymous probes on a production build (SECURITY.md)
+· backup + restore check (all key tables match) · load test: 210–360 req/s per page at 50 connections,
+p99 ≤ 421 ms, no errors · retention job run against the local database · audit-log triggers present.
+Not verified here: Docker images/compose (no Docker on this machine; CI does not build images either),
+ClamAV (EICAR check is in the deployment guide), real SMTP/DNS/TLS.
+
 ## Local environment notes
 
 - Dev machine has no Docker. Per owner's choice, Postgres 17, MinIO, Mailpit and ffmpeg run as Homebrew
@@ -176,15 +212,15 @@ user admin.
 
 ## Known issues / deferred
 
-- One full E2E run had four timeouts/a transient contrast hit under load (media library, public list
-  pages); they passed on rerun alone and in the next full run. Watch for flakiness in CI.
+- E2E runs against a reused local database; tests create uniquely named data and do not assume an
+  empty database. CI starts from a fresh one.
 - `/admin/e-postmaler` is not built: email templates stay in code (D26). No impersonation (D27).
 - Media library for staff is `/dashboard/media?visning=alle` (linked from the admin menu) rather than a
   separate `/admin/media`.
 - Removed two settings nothing read (cookie notice texts, hero image). Cookie and embed-consent wording
   lives in `messages/nb.json` (D9).
-- `/admin/eksport` (GDPR export/deletion tooling) moves to phase 6 with the rest of the GDPR work;
-  per-list CSV exports exist for articles, users and the audit log.
+- GDPR export/deletion is self-service for professionals (D29); there is no separate `/admin/eksport`.
+  Per-list CSV exports exist for articles, users and the audit log.
 - HLS video output (optional flag in the plan) is not implemented; MP4 at 720p/1080p is served.
 - ClamAV has not run on this machine (not installed via Homebrew); the clamd client is unit-tested and
   `CLAMAV_ENABLED=true` is enforced for deployed environments. Verify with the EICAR file in staging.

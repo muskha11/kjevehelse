@@ -96,11 +96,16 @@ changes needs a message, which becomes a comment the author sees. Rejecting a ne
 article keeps the live version (D17). Scheduled publishing runs in the worker every minute; the article
 must already be approved.
 
-**D23 – Redirects are applied in the proxy from an in-memory map.** The proxy must not wait on the
-database, so it keeps the redirect table in memory, refreshed from an internal endpoint every 60 s in
-the background. Admin changes therefore take effect within a minute. Hits are counted after the
-response (`waitUntil`). Moving a published page, category or tag creates `old → new` automatically,
-retargets existing redirects instead of chaining them, and drops a redirect away from the new address.
+**D23 – Redirects are applied where a request would otherwise 404.** Both not-found pages, and the
+dynamic public pages when their record is missing (`redirectOrNotFound`), look the path up in the
+`redirect` table (one indexed query) and answer 308/307 instead of the 404; hits are counted there.
+Requests that resolve normally never pay for the lookup, and admin changes apply at once. An earlier
+version kept an in-memory map in the proxy, refreshed in the background; it was dropped in Phase 6
+because Next.js documents that Proxy must not rely on shared module state, and the refresh proved
+unreliable under load (stale for minutes in E2E). The proxy now only forwards `x-pathname` and
+`x-search`. Internal targets keep the query string unless they have their own. Moving a published
+page, category or tag creates `old → new` automatically, retargets existing redirects instead of
+chaining them, and drops a redirect away from the new address.
 
 **D24 – Pages and FAQ are edited directly by staff, with revisions.** Pages (topic and static) have no
 review queue: only staff with 2FA can edit them, every save with changed text creates a revision, and
@@ -124,3 +129,22 @@ screens instead. Revisit only with a separate audit trail and the user's consent
 **D28 – Contact messages are deleted after 12 months.** A daily worker job removes older messages and
 writes an audit entry with the count. Staff are told in the inbox that messages may contain health
 details and should not be copied elsewhere.
+
+**D29 – Account deletion erases, but keeps the audit trail.** Professionals export (JSON) and delete their
+own account under Konto og sikkerhet; deletion needs the password and typing «SLETT». It deletes the
+profile, credential documents, all of the user's articles (published ones too: they are the author's
+work, and public pages already hide articles by deleted authors), unused files, sessions and
+notifications, and anonymises the user row (kept so that history stays consistent). Audit entries are
+not changed: the log is append-only and kept 5 years as the security record (GDPR Art. 17(3)(b)/(e)).
+The privacy notice must say so. Staff cannot delete themselves; another admin demotes them first, so
+the site cannot lose its last administrator this way.
+
+**D30 – The audit log is protected in the database, not by role grants.** Triggers refuse UPDATE and
+TRUNCATE on `audit_log`, and DELETE of rows younger than 5 years, whichever role connects. Splitting app
+and worker into separate roles would not work cleanly because both run pg-boss DDL; the triggers give
+the same guarantee with one role and also bind anyone with direct database access.
+
+**D31 – Error reporting is server-only.** Sentry (`@sentry/node`) runs in the app (instrumentation hook)
+and the worker (failed jobs). No browser SDK: no third-party script, no CSP exception and no visitor data
+in a US-reachable service. Events are scrubbed of user, headers, cookies, bodies, query strings and
+breadcrumbs. Use an EU Sentry organisation.
