@@ -57,6 +57,7 @@ const serverSchema = z
     VIDEO_HLS: bool,
 
     SENTRY_DSN: optionalString.pipe(z.url().optional()),
+    SENTRY_ENVIRONMENT: optionalString,
     NEXT_PUBLIC_PLAUSIBLE_DOMAIN: optionalString,
 
     SEED_ADMIN_EMAIL: optionalString.pipe(z.email().optional()),
