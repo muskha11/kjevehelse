@@ -21,6 +21,8 @@ export const LIMITS = {
   search: { limit: 120, windowSec: 60 },
   upload: { limit: 120, windowSec: 60 * 60 },
   referenceLookup: { limit: 60, windowSec: 60 * 60 },
+  accountExport: { limit: 5, windowSec: 60 * 60 },
+  accountDelete: { limit: 5, windowSec: 15 * 60 },
 } as const satisfies Record<string, LimitRule>;
 
 export type LimitName = keyof typeof LIMITS;

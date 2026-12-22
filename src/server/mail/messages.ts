@@ -70,6 +70,11 @@ export const emails = {
     name,
     paragraphs: [tEmail("passwordChanged.body")],
   }),
+  accountDeleted: (name: string): EmailContent => ({
+    subject: tEmail("accountDeleted.subject"),
+    name,
+    paragraphs: [tEmail("accountDeleted.body")],
+  }),
   twoFactorChanged: (name: string, enabled: boolean): EmailContent => ({
     subject: tEmail("twoFactorChanged.subject"),
     name,

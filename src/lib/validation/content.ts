@@ -23,6 +23,7 @@ export const RESERVED_SLUGS = [
   "tilbakestill-passord",
   "bekreft-epost",
   "to-faktor",
+  "konto-slettet",
   "rss.xml",
   "sitemap.xml",
   "robots.txt",

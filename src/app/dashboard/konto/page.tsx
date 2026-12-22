@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { DataSection } from "@/components/account/data-section";
 import { PasswordSection } from "@/components/account/password-section";
 import { SessionsSection } from "@/components/account/sessions-section";
 import { TwoFactorSection } from "@/components/account/two-factor-section";
@@ -65,6 +66,7 @@ export default async function AccountPage({ searchParams }: PageProps<"/dashboar
             current: s.id === session?.session.id,
           }))}
         />
+        <DataSection canDelete={!isStaff(user)} />
       </div>
     </>
   );

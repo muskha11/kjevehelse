@@ -162,3 +162,16 @@ export async function getRedirect(fromPath: string) {
 export async function getUser(id: string) {
   return db.user.findUniqueOrThrow({ where: { id }, select: { role: true } });
 }
+
+export async function getUserForDeletionCheck(id: string) {
+  const [user, articles, profile, sessions] = await Promise.all([
+    db.user.findUniqueOrThrow({
+      where: { id },
+      select: { name: true, email: true, deletedAt: true },
+    }),
+    db.article.count({ where: { authorId: id } }),
+    db.professionalProfile.count({ where: { userId: id } }),
+    db.session.count({ where: { userId: id } }),
+  ]);
+  return { ...user, articles, profile, sessions };
+}

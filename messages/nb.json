@@ -198,6 +198,10 @@
       "subject": "Artikkelen din ble ikke publisert",
       "body": "Redaksjonen har vurdert «{title}» og kan ikke publisere den.",
       "reasonLabel": "Begrunnelse:"
+    },
+    "accountDeleted": {
+      "subject": "Kontoen din er slettet",
+      "body": "Kontoen din hos KjeveHelse er slettet, sammen med profilen, artiklene og filene dine. Hvis du ikke ba om dette, kontakt oss med en gang ved å svare på denne e-posten."
     }
   },
   "professions": {
@@ -265,7 +269,24 @@
     "sessionRevoked": "Enheten er logget ut.",
     "othersRevoked": "Alle andre enheter er logget ut.",
     "unknownDevice": "Ukjent enhet",
-    "freshRequired": "Av sikkerhetshensyn må du logge inn på nytt før du gjør denne endringen."
+    "freshRequired": "Av sikkerhetshensyn må du logge inn på nytt før du gjør denne endringen.",
+    "data": {
+      "title": "Dine data",
+      "exportIntro": "Last ned alt vi har lagret om kontoen din som en JSON-fil: kontoopplysninger, profil, artikler med alle versjoner, kommentarer, filer (navn og størrelse), varsler og aktivitet.",
+      "export": "Last ned mine data"
+    },
+    "delete": {
+      "title": "Slett kontoen",
+      "intro": "Sletting kan ikke angres. Profilen, alle artiklene dine (også publiserte), kommentarer på egne artikler, filer og dokumentasjon slettes. Kommentarer du har skrevet på andres artikler blir stående uten navn.",
+      "staffBlocked": "Redaktører og administratorer kan ikke slette sin egen konto. Be en annen administrator om å endre rollen din først.",
+      "password": "Passord",
+      "confirm": "Skriv SLETT for å bekrefte",
+      "confirmMismatch": "Skriv SLETT med store bokstaver.",
+      "submit": "Slett kontoen permanent",
+      "pending": "Sletter …",
+      "doneTitle": "Kontoen er slettet",
+      "doneBody": "Kontoen din og opplysningene knyttet til den er slettet. Takk for bidraget ditt."
+    }
   },
   "validation": {
     "required": "Feltet må fylles ut.",
@@ -389,7 +410,7 @@
       "media": "Media",
       "messages": "Meldinger",
       "users": "Brukere",
-      "audit": "Revisjonslogg",
+      "audit": "Aktivitetslogg",
       "settings": "Innstillinger",
       "redirects": "Viderekoblinger",
       "taxonomy": "Kategorier og emner",
