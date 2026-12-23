@@ -20,7 +20,8 @@ and ffmpeg/ffprobe on the PATH for the media worker. ClamAV is optional locally 
 and required in production.
 
 ```bash
-cp .env.example .env          # then set BETTER_AUTH_SECRET, INTERNAL_API_SECRET, SEED_ADMIN_PASSWORD
+# First-time setup only; -n never overwrites an existing .env.
+cp -n .env.example .env       # then set BETTER_AUTH_SECRET, INTERNAL_API_SECRET, SEED_ADMIN_PASSWORD
 npm ci
 npx prisma migrate deploy
 npm run storage:setup
