@@ -105,6 +105,7 @@
   },
   "type": "module",
   "overrides": {
+    "domutils": "^4.1.2",
     "effect": "^3.22.6",
     "mysql2": "^3.27.0",
     "postcss-selector-parser": "^6.1.6"
