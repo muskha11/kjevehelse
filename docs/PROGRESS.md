@@ -200,7 +200,8 @@ Verified: `typecheck` ✅ · `lint` ✅ · `test` 86/86 ✅ · `build` ✅ · `t
 `npm audit --omit=dev` 0 vulnerabilities · security headers and anonymous probes on a production build (SECURITY.md)
 · backup + restore check (all key tables match) · load test: 210–360 req/s per page at 50 connections,
 p99 ≤ 421 ms, no errors · retention job run against the local database · audit-log triggers present.
-Not verified here: Docker images/compose (no Docker on this machine; CI does not build images either),
+Not verified here: Docker images/compose (no Docker on this machine; CI builds the `app` image
+and runs MinIO from the compose file, but not the `worker`/`migrate` images or the full stack),
 ClamAV (EICAR check is in the deployment guide), real SMTP/DNS/TLS.
 
 ## Local environment notes
