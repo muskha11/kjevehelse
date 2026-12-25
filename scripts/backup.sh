@@ -5,6 +5,7 @@
 # with versioning/object lock and a lifecycle rule; see docs/DEPLOYMENT.md). Keeps the last
 # BACKUP_KEEP local files (default 14).
 set -euo pipefail
+umask 077 # dumps contain personal data
 
 : "${DATABASE_URL:?DATABASE_URL must be set}"
 out_dir="${1:-./backups}"

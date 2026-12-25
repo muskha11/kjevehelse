@@ -88,10 +88,10 @@ jobs:
           path: playwright-report
           retention-days: 7
 
-  docker:
+  # The real docker-compose.prod.yml, with stand-ins for the hosted storage and email.
+  production:
     runs-on: ubuntu-latest
-    needs: check
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v7
-      - uses: docker/setup-buildx-action@v4
-      - run: docker build --target app -t kjevehelse-app .
+      - run: bash scripts/smoke-production.sh

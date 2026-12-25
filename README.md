@@ -38,7 +38,7 @@ MinIO configures it server-wide (`MINIO_API_CORS_ALLOW_ORIGIN`, which allows all
 ## Quick start (Docker)
 
 ```bash
-docker compose up --build     # app :3000 · Mailpit :8025 · MinIO console :9001
+docker compose up --build     # local only · app :3000 · Mailpit :8025 · MinIO console :9001
 ```
 
 ## Scripts

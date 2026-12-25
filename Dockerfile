@@ -62,3 +62,12 @@ COPY messages ./messages
 # Migrations and bucket setup only. Seeding is a separate, explicit first-deploy step
 # (docs/DEPLOYMENT.md §3): re-running it on every release would recreate deleted pages.
 CMD ["sh", "-c", "npx prisma migrate deploy && npx tsx scripts/setup-storage.ts"]
+
+# --- backup (run from cron, see docs/DEPLOYMENT.md) ----------------------------
+# Same major version as the server: pg_dump refuses to dump a newer one.
+FROM postgres:17-alpine AS backup
+RUN apk add --no-cache aws-cli bash
+WORKDIR /app
+COPY scripts/backup.sh scripts/restore-check.sh ./scripts/
+ENTRYPOINT ["bash"]
+CMD ["scripts/backup.sh", "/backups"]

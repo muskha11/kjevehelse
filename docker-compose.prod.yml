@@ -1,0 +1,187 @@
+# Production: one EU server running everything except object storage and email (docs/DEPLOYMENT.md).
+# Values come from `.env` on the server (template: .env.production.example). Its COMPOSE_FILE line
+# makes plain `docker compose …` use this file. A missing required value stops every command.
+#
+# Only Caddy publishes ports. Never add `ports:` to another service: Docker bypasses ufw.
+name: kjevehelse-prod
+
+x-logging: &logging
+  driver: json-file
+  options: { max-size: 20m, max-file: "5" }
+
+x-defaults: &defaults
+  restart: unless-stopped
+  init: true
+  logging: *logging
+  security_opt: ["no-new-privileges:true"]
+
+# Compiled into the pages and the image configuration, so changing one needs a new build.
+x-build-args: &build-args
+  APP_URL: https://${SITE_HOST:?set SITE_HOST in .env}
+  S3_PUBLIC_URL: ${S3_PUBLIC_URL:?set S3_PUBLIC_URL in .env}
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:?set NEXT_PUBLIC_TURNSTILE_SITE_KEY in .env}
+  NEXT_PUBLIC_PLAUSIBLE_DOMAIN: ${NEXT_PUBLIC_PLAUSIBLE_DOMAIN:-}
+
+x-app-env: &app-env
+  NODE_ENV: production
+  LOG_LEVEL: ${LOG_LEVEL:-info}
+  APP_URL: https://${SITE_HOST:?set SITE_HOST in .env}
+  INTERNAL_APP_URL: http://app:3000
+  DATABASE_URL: &database-url postgresql://kjevehelse:${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}@postgres:5432/kjevehelse
+  BETTER_AUTH_SECRET: ${BETTER_AUTH_SECRET:?set BETTER_AUTH_SECRET in .env}
+  INTERNAL_API_SECRET: ${INTERNAL_API_SECRET:?set INTERNAL_API_SECRET in .env}
+  S3_ENDPOINT: ${S3_ENDPOINT:?set S3_ENDPOINT in .env}
+  S3_REGION: ${S3_REGION:?set S3_REGION in .env}
+  S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in .env}
+  S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+  # Path style keeps browser uploads on the S3_ENDPOINT origin, which is what the CSP allows.
+  S3_FORCE_PATH_STYLE: "true"
+  S3_BUCKET_PRIVATE: ${S3_BUCKET_PRIVATE:?set S3_BUCKET_PRIVATE in .env}
+  S3_BUCKET_PUBLIC: ${S3_BUCKET_PUBLIC:?set S3_BUCKET_PUBLIC in .env}
+  S3_PUBLIC_URL: ${S3_PUBLIC_URL:?set S3_PUBLIC_URL in .env}
+  SMTP_HOST: ${SMTP_HOST:?set SMTP_HOST in .env}
+  SMTP_PORT: ${SMTP_PORT:?set SMTP_PORT in .env}
+  SMTP_SECURE: ${SMTP_SECURE:?set SMTP_SECURE in .env}
+  SMTP_USER: ${SMTP_USER?set SMTP_USER in .env}
+  SMTP_PASSWORD: ${SMTP_PASSWORD?set SMTP_PASSWORD in .env}
+  MAIL_FROM: ${MAIL_FROM:?set MAIL_FROM in .env}
+  ADMIN_NOTIFY_EMAIL: ${ADMIN_NOTIFY_EMAIL:?set ADMIN_NOTIFY_EMAIL in .env}
+  NEXT_PUBLIC_TURNSTILE_SITE_KEY: ${NEXT_PUBLIC_TURNSTILE_SITE_KEY:?set NEXT_PUBLIC_TURNSTILE_SITE_KEY in .env}
+  TURNSTILE_SECRET_KEY: ${TURNSTILE_SECRET_KEY:?set TURNSTILE_SECRET_KEY in .env}
+  NEXT_PUBLIC_PLAUSIBLE_DOMAIN: ${NEXT_PUBLIC_PLAUSIBLE_DOMAIN:-}
+  CLAMAV_ENABLED: "true"
+  CLAMAV_HOST: clamav
+  CLAMAV_PORT: "3310"
+  SENTRY_DSN: ${SENTRY_DSN:-}
+  SENTRY_ENVIRONMENT: ${SENTRY_ENVIRONMENT:-production}
+  APP_VERSION: ${APP_VERSION:-}
+
+services:
+  caddy:
+    <<: *defaults
+    image: caddy:2-alpine
+    environment:
+      SITE_HOST: ${SITE_HOST:?set SITE_HOST in .env}
+      # Caddy needs some address here; the reserved .invalid name never matches a visitor.
+      REDIRECT_HOST: ${REDIRECT_HOST:-http://www.invalid}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+    ports: ["80:80", "443:443", "443:443/udp"]
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy-data:/data
+      - caddy-config:/config
+    depends_on:
+      app: { condition: service_healthy }
+
+  app:
+    <<: *defaults
+    build: { context: ., target: app, args: *build-args }
+    environment: *app-env
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:3000/api/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 30s
+
+  worker:
+    <<: *defaults
+    build: { context: ., target: worker, args: *build-args }
+    environment: { <<: *app-env, SERVICE_NAME: worker }
+    # Longer than the 30 s the worker gives running jobs to finish.
+    stop_grace_period: 40s
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+      clamav: { condition: service_healthy }
+
+  # Runs on every `up`: applies new migrations and bucket settings, then exits. The app and the
+  # worker only start if it succeeds.
+  migrate:
+    <<: *defaults
+    restart: "no"
+    build: { context: ., target: migrate, args: *build-args }
+    environment:
+      <<: *app-env
+      S3_POLICY_PRINCIPAL: ${S3_POLICY_PRINCIPAL:-}
+    depends_on:
+      postgres: { condition: service_healthy }
+
+  postgres:
+    <<: *defaults
+    image: postgres:17-alpine
+    environment:
+      POSTGRES_USER: kjevehelse
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+      POSTGRES_DB: kjevehelse
+    volumes: ["pgdata:/var/lib/postgresql/data"]
+    stop_grace_period: 60s
+    healthcheck:
+      # Over TCP: the temporary server of the first start only listens on the socket.
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U kjevehelse"]
+      interval: 5s
+      retries: 20
+
+  clamav:
+    <<: *defaults
+    image: clamav/clamav:stable
+    environment:
+      # clamd refuses streams over 100 MB by default and skips larger files unscanned, while the
+      # site accepts 500 MB videos. Raise all three together with the video limit in the admin
+      # settings (2 GB is ClamAV's own maximum). Anything above StreamMaxLength is never published.
+      CLAMD_CONF_StreamMaxLength: 600M
+      CLAMD_CONF_MaxFileSize: 600M
+      CLAMD_CONF_MaxScanSize: 600M
+    volumes: ["clamav:/var/lib/clamav"]
+    healthcheck:
+      test: ["CMD", "clamdcheck.sh"]
+      interval: 30s
+      retries: 20
+      start_period: 120s
+
+  # --- One-off commands: `docker compose run --rm <name>` ---------------------------------------
+
+  # First deployment only: creates the admin, the categories and the draft pages.
+  seed:
+    <<: *defaults
+    restart: "no"
+    profiles: [tools]
+    build: { context: ., target: migrate, args: *build-args }
+    command: ["npx", "tsx", "prisma/seed.ts"]
+    environment:
+      <<: *app-env
+      SEED_ADMIN_EMAIL: ${SEED_ADMIN_EMAIL:-}
+      SEED_ADMIN_PASSWORD: ${SEED_ADMIN_PASSWORD:-}
+    depends_on:
+      migrate: { condition: service_completed_successfully }
+
+  # Nightly from cron. Restore check: `… run --rm backup scripts/restore-check.sh /backups/<file>`
+  backup:
+    <<: *defaults
+    restart: "no"
+    profiles: [tools]
+    build: { context: ., target: backup }
+    environment:
+      DATABASE_URL: *database-url
+      BACKUP_S3_URI: ${BACKUP_S3_URI:-}
+      AWS_ENDPOINT_URL_S3: ${S3_ENDPOINT:?set S3_ENDPOINT in .env}
+      AWS_DEFAULT_REGION: ${S3_REGION:?set S3_REGION in .env}
+      AWS_ACCESS_KEY_ID: ${BACKUP_S3_ACCESS_KEY_ID:-}
+      AWS_SECRET_ACCESS_KEY: ${BACKUP_S3_SECRET_ACCESS_KEY:-}
+      # Not every S3-compatible provider accepts the CLI's newer default checksums.
+      AWS_REQUEST_CHECKSUM_CALCULATION: when_required
+    volumes: ["./backups:/backups"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
+networks:
+  default:
+    # Without this, IPv6 visitors all appear to come from Docker's gateway and share one rate limit.
+    enable_ipv6: true
+
+volumes:
+  pgdata:
+  clamav:
+  caddy-data:
+  caddy-config:

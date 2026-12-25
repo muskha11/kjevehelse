@@ -1,0 +1,14 @@
+# Added to docker-compose.prod.yml by scripts/smoke-production.sh: local stand-ins for the hosted
+# storage and email services. Never use it on a server.
+services:
+  minio:
+    extends: { file: docker-compose.yml, service: minio }
+    ports: !reset []
+  mailpit:
+    image: axllent/mailpit:latest
+  migrate:
+    depends_on:
+      minio: { condition: service_healthy }
+
+volumes:
+  miniodata:

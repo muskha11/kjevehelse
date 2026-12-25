@@ -6,18 +6,20 @@ they cannot be done from the repository. The technical steps are explained in
 
 ## Accounts and keys
 
-- [ ] **Domain:** register `kjevehelse.no` (or the chosen name) at a Norwegian registrar (Norid
-      accredited).
-- [ ] **Server:** a Hetzner Cloud project in Falkenstein or Helsinki (CX32 or larger: ffmpeg and ClamAV
-      need about 4 GB RAM), optionally with Coolify.
-- [ ] **Database:** decide between a managed EU Postgres 17 and the container with nightly backups.
-- [ ] **Object storage:** Scaleway (fr-par/nl-ams) or Cloudflare R2 (EU jurisdiction). Two buckets plus
-      one for backups. Turn on versioning for the private and backup buckets.
-- [ ] **Email:** an EU transactional provider. Verify the domain and add SPF, DKIM and DMARC.
+- [x] **Domain:** `kjevehelse.no` is registered. Turn on two-factor login and automatic renewal at the
+      registrar.
+- [ ] **Mailbox** for `post@kjevehelse.no` (shown on the site) and `admin@kjevehelse.no` (receives admin
+      notifications). The transactional email service cannot receive mail.
+- [ ] **Server:** Hetzner Cloud CX33 or larger (8 GB RAM; ClamAV alone needs 3–4 GB), Helsinki or
+      Falkenstein.
+- [ ] **Object storage:** Scaleway (fr-par/nl-ams). Two buckets plus one for backups. Turn on versioning
+      for the private and backup buckets.
+- [ ] **Email:** Scaleway Transactional Email. Verify the domain and add SPF, DKIM and DMARC.
 - [ ] **Cloudflare Turnstile:** a site key and secret for the domain (replace the test keys).
 - [ ] **Sentry** (optional): an EU organisation (`de.sentry.io`). Set `SENTRY_DSN`.
 - [ ] **Secrets:** generate `BETTER_AUTH_SECRET` and `INTERNAL_API_SECRET` (`openssl rand -base64 48`)
-      and store them only in the platform's secret store.
+      and `POSTGRES_PASSWORD` (`openssl rand -hex 32`). Keep them only in the server's `.env` and a
+      password manager.
 - [ ] **Uptime monitoring** of `/api/health` (e.g. Better Stack or UptimeRobot), plus an alert email.
 
 ## Legal and privacy
@@ -53,9 +55,9 @@ they cannot be done from the repository. The technical steps are explained in
 - [ ] Deploy to a staging host (e.g. `staging.kjevehelse.no`; indexing is blocked automatically) and
       walk through register → approve → write → review → publish.
 - [ ] Upload the EICAR test file on staging: it must be quarantined.
-- [ ] Run `npm run load-test -- https://staging.…` and `scripts/restore-check.sh` on a real backup.
-- [ ] Build the Docker images once (`docker compose build`). They have not been built on the
-      development machine (no Docker there).
+- [ ] Run `npm run load-test -- https://staging.…` and the restore check on a real backup
+      (DEPLOYMENT.md §5).
+- [ ] Upload an ordinary image and a video on staging: the first real test against Scaleway.
 - [ ] Manual check with a screen reader (VoiceOver/NVDA) on the homepage, an article, search and
       the contact form.
 - [ ] Consider an external penetration test (see SECURITY.md, accepted risks).

@@ -200,16 +200,17 @@ Verified: `typecheck` ✅ · `lint` ✅ · `test` 86/86 ✅ · `build` ✅ · `t
 `npm audit --omit=dev` 0 vulnerabilities · security headers and anonymous probes on a production build (SECURITY.md)
 · backup + restore check (all key tables match) · load test: 210–360 req/s per page at 50 connections,
 p99 ≤ 421 ms, no errors · retention job run against the local database · audit-log triggers present.
-Not verified here: Docker images/compose (no Docker on this machine; CI builds the `app` image
-and runs MinIO from the compose file, but not the `worker`/`migrate` images or the full stack),
-ClamAV (EICAR check is in the deployment guide), real SMTP/DNS/TLS.
+Not verified on this machine: Docker images, the compose stack and ClamAV (no Docker here). CI starts
+`docker-compose.prod.yml` for that (`scripts/smoke-production.sh`, D32). Real Scaleway storage, SMTP, DNS
+and public certificates can only be verified on staging.
 
 ## Local environment notes
 
 - Dev machine has no Docker. Per owner's choice, Postgres 17, MinIO, Mailpit and ffmpeg run as Homebrew
   services. Node 24 LTS is installed keg-only at `/opt/homebrew/opt/node@24` (the global Node 23 is not
   supported by Prisma 7); `.nvmrc` pins 24.
-- `docker-compose.yml` is the reference environment for CI/deploy; it has not been run on this machine.
+- `docker-compose.yml` is for local use, `docker-compose.prod.yml` for servers. Neither has been run on
+  this machine.
 
 ## Known issues / deferred
 
@@ -223,6 +224,7 @@ ClamAV (EICAR check is in the deployment guide), real SMTP/DNS/TLS.
 - GDPR export/deletion is self-service for professionals (D29); there is no separate `/admin/eksport`.
   Per-list CSV exports exist for articles, users and the audit log.
 - HLS video output (optional flag in the plan) is not implemented; MP4 at 720p/1080p is served.
-- ClamAV has not run on this machine (not installed via Homebrew); the clamd client is unit-tested and
+- ClamAV has not run on this machine (not installed via Homebrew); the clamd client is unit-tested, CI
+  scans the EICAR file and a 500 MB stream with the real scanner, and
   `CLAMAV_ENABLED=true` is enforced for deployed environments. Verify with the EICAR file in staging.
 - Profile bio is edited as plain paragraphs (D18).

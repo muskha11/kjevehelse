@@ -148,3 +148,15 @@ the same guarantee with one role and also bind anyone with direct database acces
 and the worker (failed jobs). No browser SDK: no third-party script, no CSP exception and no visitor data
 in a US-reachable service. Events are scrubbed of user, headers, cookies, bodies, query strings and
 breadcrumbs. Use an EU Sentry organisation.
+
+**D32 – Separate production compose file with Caddy.** `docker-compose.prod.yml` is not an overlay on the
+local file: overlays merge port lists and default passwords, so a mistake would expose the database. It
+has no default secrets, only Caddy publishes ports, and the server's `.env` selects it through
+`COMPOSE_FILE`. Caddy overwrites `X-Real-IP`, which rate limiting trusts. CI starts this exact file
+(`scripts/smoke-production.sh`).
+
+**D33 – Uploads must work beyond MinIO.** MinIO accepts presigned URLs that hosted providers refuse, so
+the S3 client adds no automatic checksums, and encryption of browser uploads comes from the bucket's
+default instead of a signed header. `S3_FORCE_PATH_STYLE` stays true in production because the CSP allows
+the `S3_ENDPOINT` origin only. On Scaleway, bucket policies deny everyone they do not name, so
+`scripts/setup-storage.ts` also names the site's own IAM application (`S3_POLICY_PRINCIPAL`).

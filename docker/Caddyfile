@@ -1,0 +1,18 @@
+# TLS and reverse proxy for docker-compose.prod.yml. Certificates are issued and renewed
+# automatically, and HTTP is redirected to HTTPS.
+{
+	email {$ACME_EMAIL}
+}
+
+{$SITE_HOST} {
+	encode zstd gzip
+	reverse_proxy app:3000 {
+		# The app trusts X-Real-IP for rate limits (src/server/request.ts), so a value sent by the
+		# visitor must be overwritten. Caddy already does that for X-Forwarded-For.
+		header_up X-Real-IP {remote_host}
+	}
+}
+
+{$REDIRECT_HOST} {
+	redir https://{$SITE_HOST}{uri} permanent
+}
