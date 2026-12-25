@@ -27,6 +27,10 @@ export const s3 = new S3Client({
   endpoint: env.S3_ENDPOINT,
   forcePathStyle: env.S3_FORCE_PATH_STYLE,
   credentials: { accessKeyId: env.S3_ACCESS_KEY_ID, secretAccessKey: env.S3_SECRET_ACCESS_KEY },
+  // The SDK otherwise adds a CRC32 to every upload. In a presigned URL that is the checksum of an
+  // empty body, so a provider that verifies it rejects the browser's real file.
+  requestChecksumCalculation: "WHEN_REQUIRED",
+  responseChecksumValidation: "WHEN_REQUIRED",
 });
 
 export const BUCKETS = { private: env.S3_BUCKET_PRIVATE, public: env.S3_BUCKET_PUBLIC } as const;
@@ -173,6 +177,8 @@ export async function signedPrivateUrl(
 /**
  * Presigned single PUT into the private bucket. Content type and length are part of the
  * signature, so the browser cannot upload something larger or of another declared type.
+ * Encryption comes from the bucket's default (scripts/setup-storage.ts): asking for it here would
+ * make it a signed header that the browser has to send too.
  */
 export async function presignPut(
   key: string,
@@ -186,7 +192,6 @@ export async function presignPut(
       Key: key,
       ContentType: contentType,
       ContentLength: contentLength,
-      ServerSideEncryption: sse,
     }),
     { expiresIn: 15 * 60, signableHeaders: new Set(["content-type", "content-length"]) },
   );
