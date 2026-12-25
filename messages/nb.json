@@ -1479,6 +1479,26 @@
   "llms": {
     "about": "Om nettstedet"
   },
+  "mcp": {
+    "description": "Søk i og les det publiserte innholdet på KjeveHelse om kjeveleddsplager (TMD) og kjevesmerter. Innholdet er på norsk bokmål.",
+    "search": {
+      "title": "Søk i KjeveHelse",
+      "lead": "Søker i publiserte artikler, temasider og spørsmål og svar. Gir tittel, adresse og utdrag for hvert treff.",
+      "query": "Søkeord på norsk, for eksempel «klikking i kjeven». Ikke ta med personopplysninger.",
+      "empty": "Ingen treff. Prøv færre eller andre ord."
+    },
+    "read": {
+      "title": "Les en side",
+      "lead": "Henter hele teksten til en publisert artikkel, temaside eller infoside, med forfatter, faglig gjennomgang og kilder når de finnes.",
+      "url": "Adressen til siden, slik søket oppgir den, for eksempel /kunnskap/symptomer.",
+      "notFound": "Fant ingen publisert side på denne adressen.",
+      "source": "Kilde: {url}",
+      "author": "Forfatter: {name}",
+      "reviewer": "Faglig gjennomgått av: {name}",
+      "reviewed": "Sist faglig gjennomgått: {date}",
+      "sources": "Kilder"
+    }
+  },
   "maintenance": {
     "title": "Vi er straks tilbake"
   }

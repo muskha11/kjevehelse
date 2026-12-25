@@ -5,7 +5,8 @@ import { getClientIp, hashIdentifier } from "./request";
 
 /**
  * Fixed-window rate limiter on Postgres. One atomic upsert per check; expired rows are
- * removed by the hourly cleanup job. Keys contain only hashed identifiers.
+ * removed by the hourly cleanup job. Keys contain only hashed identifiers. Prisma stores timestamps
+ * as UTC, so the SQL must use UTC too, whatever the database's time zone is.
  */
 
 export type LimitRule = { limit: number; windowSec: number };
@@ -19,6 +20,7 @@ export const LIMITS = {
   contact: { limit: 5, windowSec: 60 * 60 },
   feedback: { limit: 30, windowSec: 60 * 60 },
   search: { limit: 120, windowSec: 60 },
+  mcp: { limit: 120, windowSec: 60 },
   upload: { limit: 120, windowSec: 60 * 60 },
   referenceLookup: { limit: 60, windowSec: 60 * 60 },
   accountExport: { limit: 5, windowSec: 60 * 60 },
@@ -32,11 +34,11 @@ export type LimitResult = { ok: boolean; remaining: number; resetAt: Date };
 export async function consume(key: string, rule: LimitRule): Promise<LimitResult> {
   const rows = await db.$queryRaw<{ count: number; resetAt: Date }[]>`
     INSERT INTO rate_limit (key, count, "resetAt")
-    VALUES (${key}, 1, now() + make_interval(secs => ${rule.windowSec}))
+    VALUES (${key}, 1, (now() AT TIME ZONE 'UTC') + make_interval(secs => ${rule.windowSec}))
     ON CONFLICT (key) DO UPDATE SET
-      count = CASE WHEN rate_limit."resetAt" <= now() THEN 1 ELSE rate_limit.count + 1 END,
-      "resetAt" = CASE WHEN rate_limit."resetAt" <= now()
-        THEN now() + make_interval(secs => ${rule.windowSec}) ELSE rate_limit."resetAt" END
+      count = CASE WHEN rate_limit."resetAt" <= (now() AT TIME ZONE 'UTC') THEN 1 ELSE rate_limit.count + 1 END,
+      "resetAt" = CASE WHEN rate_limit."resetAt" <= (now() AT TIME ZONE 'UTC')
+        THEN (now() AT TIME ZONE 'UTC') + make_interval(secs => ${rule.windowSec}) ELSE rate_limit."resetAt" END
     RETURNING count, "resetAt"`;
   const row = rows[0];
   if (!row) return { ok: true, remaining: rule.limit, resetAt: new Date() };

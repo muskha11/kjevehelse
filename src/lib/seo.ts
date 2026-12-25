@@ -5,6 +5,16 @@ export function absoluteUrl(base: string, path: string): string {
   return `${base.replace(/\/$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/** Accepts a path or a full URL on this site; null for any other address. */
+export function sitePath(input: string, base: string): string | null {
+  try {
+    const url = new URL(input, base);
+    return url.origin === new URL(base).origin ? url.pathname.replace(/\/+$/, "") : null;
+  } catch {
+    return null;
+  }
+}
+
 /** Next replaces `alternates` as a whole, so every page that sets a canonical must repeat the feed. */
 export const RSS_ALTERNATE = { "application/rss+xml": "/rss.xml" };
 

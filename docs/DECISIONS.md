@@ -164,3 +164,8 @@ the `S3_ENDPOINT` origin only. On Scaleway, bucket policies deny everyone they d
 **D34 – AI tools may find and quote the content, not train on it.** `robots.txt` declares
 `Content-Signal: search=yes, ai-input=yes, ai-train=no`. This is a stated policy, not a technical block;
 the owner can change it in `src/app/robots.ts`. `/llms.txt` lists published pages only.
+
+**D35 – Public read-only MCP server.** `/mcp` offers search and page reading, announced by
+`/.well-known/mcp/server-card.json`. It has no sign-in, sessions or write access, reuses the public page
+queries (so drafts stay private), always returns the medical disclaimer, is rate limited per IP, and
+never logs queries because they can reveal health concerns.

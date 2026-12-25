@@ -170,4 +170,44 @@ test.describe("interactions", () => {
     const robots = await request.get("/robots.txt");
     expect(robots.status()).toBe(200);
   });
+
+  test("MCP server card points to a working read-only server", async ({ request }) => {
+    const card = await request.get("/.well-known/mcp/server-card.json");
+    expect(card.status()).toBe(200);
+    const { transport, tools } = (await card.json()) as {
+      transport: { endpoint: string };
+      tools: { name: string }[];
+    };
+    const rpc = async (method: string, params: object) => {
+      const res = await request.post(transport.endpoint, {
+        headers: { Accept: "application/json, text/event-stream" },
+        data: { jsonrpc: "2.0", id: 1, method, params },
+      });
+      expect(res.status(), method).toBe(200);
+      return res.text();
+    };
+    const init = await rpc("initialize", {
+      protocolVersion: "2025-11-25",
+      capabilities: {},
+      clientInfo: { name: "e2e", version: "1" },
+    });
+    expect(init).toContain("KjeveHelse");
+    const listed = await rpc("tools/list", {});
+    for (const tool of tools) expect(listed).toContain(`"name":"${tool.name}"`);
+
+    const found = await rpc("tools/call", {
+      name: "search_content",
+      arguments: { query: "klikking" },
+    });
+    expect(found).toContain("/artikler/klikking-i-kjeven");
+    const read = (url: string) => rpc("tools/call", { name: "get_page", arguments: { url } });
+    const article = await read("/artikler/klikking-i-kjeven");
+    expect(article).toContain("Demo Tannlege");
+    expect(article).toContain("erstatter ikke undersøkelse");
+    expect(await read("/kunnskap/symptomer")).toContain("# Symptomer");
+    for (const url of ["/admin", "/artikler/finnes-ikke", "https://example.com/"]) {
+      expect(await read(url), url).toContain('"isError":true');
+    }
+    expect((await request.get(transport.endpoint)).status()).toBe(405);
+  });
 });
