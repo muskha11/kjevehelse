@@ -160,3 +160,7 @@ the S3 client adds no automatic checksums, and encryption of browser uploads com
 default instead of a signed header. `S3_FORCE_PATH_STYLE` stays true in production because the CSP allows
 the `S3_ENDPOINT` origin only. On Scaleway, bucket policies deny everyone they do not name, so
 `scripts/setup-storage.ts` also names the site's own IAM application (`S3_POLICY_PRINCIPAL`).
+
+**D34 – AI tools may find and quote the content, not train on it.** `robots.txt` declares
+`Content-Signal: search=yes, ai-input=yes, ai-train=no`. This is a stated policy, not a technical block;
+the owner can change it in `src/app/robots.ts`. `/llms.txt` lists published pages only.

@@ -20,6 +20,8 @@ export default function robots(): MetadataRoute.Robots {
     rules: {
       userAgent: "*",
       allow: "/",
+      // contentsignals.org: AI tools may find and quote the content, but not train models on it.
+      other: { "Content-Signal": "search=yes, ai-input=yes, ai-train=no" },
       disallow: [
         "/admin",
         "/dashboard",

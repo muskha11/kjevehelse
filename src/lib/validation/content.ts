@@ -25,6 +25,7 @@ export const RESERVED_SLUGS = [
   "to-faktor",
   "konto-slettet",
   "rss.xml",
+  "llms.txt",
   "sitemap.xml",
   "robots.txt",
 ] as const;

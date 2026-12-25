@@ -9,11 +9,14 @@ import { Toaster } from "sonner";
 
 import { themeInitScript } from "@/components/layout/theme-script";
 import { env } from "@/env";
+import { RSS_ALTERNATE } from "@/lib/seo";
 import { getSettings } from "@/server/settings";
 
-const inter = Inter({ subsets: ["latin", "latin-ext"], variable: "--font-inter", display: "swap" });
+// "subsets" only selects what is preloaded. "latin" covers Norwegian; browsers still fetch the
+// latin-ext files by unicode-range when a page needs them (for example names in references).
+const inter = Inter({ subsets: ["latin"], variable: "--font-inter", display: "swap" });
 const sourceSerif = Source_Serif_4({
-  subsets: ["latin", "latin-ext"],
+  subsets: ["latin"],
   variable: "--font-source-serif",
   display: "swap",
 });
@@ -28,7 +31,7 @@ export async function generateMetadata(): Promise<Metadata> {
     applicationName: site.name,
     openGraph: { type: "website", locale: "nb_NO", siteName: site.name },
     twitter: { card: "summary_large_image" },
-    alternates: { types: { "application/rss+xml": "/rss.xml" } },
+    alternates: { types: RSS_ALTERNATE },
     formatDetection: { telephone: false },
   };
 }

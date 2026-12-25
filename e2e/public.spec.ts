@@ -54,6 +54,17 @@ test.describe("dark theme", () => {
 test.describe("interactions", () => {
   test.skip(({ isMobile }) => isMobile, "Desktop only");
 
+  test("every JSON-LD block is one object with a top-level @context", async ({ page }) => {
+    for (const path of ["/", "/artikler", "/artikler/klikking-i-kjeven", "/sporsmal-og-svar"]) {
+      await page.goto(path);
+      const blocks = await page.locator('script[type="application/ld+json"]').allTextContents();
+      expect(blocks.length, path).toBeGreaterThan(0);
+      for (const block of blocks) {
+        expect(JSON.parse(block), path).toHaveProperty("@context", "https://schema.org");
+      }
+    }
+  });
+
   test("article: citations link to references and JSON-LD is present", async ({ page }) => {
     await page.goto("/artikler/klikking-i-kjeven");
     await page.getByRole("link", { name: "Kilde 1" }).first().click();
@@ -149,6 +160,13 @@ test.describe("interactions", () => {
     expect(await rss.text()).toContain("<item>");
     const sitemap = await request.get("/sitemap.xml");
     expect(await sitemap.text()).toContain("/artikler/klikking-i-kjeven");
+    const llms = await request.get("/llms.txt");
+    expect(llms.headers()["content-type"]).toContain("text/plain");
+    expect(await llms.text()).toMatch(/^# KjeveHelse\n\n> .+/);
+    expect(await llms.text()).toContain("/artikler/klikking-i-kjeven)");
+    const home = await (await request.get("/")).text();
+    expect(home).toMatch(/<link rel="canonical"/);
+
     const robots = await request.get("/robots.txt");
     expect(robots.status()).toBe(200);
   });

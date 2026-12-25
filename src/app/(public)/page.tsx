@@ -1,5 +1,5 @@
 import { ArrowRight, Search, ShieldCheck } from "lucide-react";
-import type { Route } from "next";
+import type { Metadata, Route } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
@@ -10,13 +10,15 @@ import { JsonLd } from "@/components/seo/json-ld";
 import { Button } from "@/components/ui/button";
 import { Container } from "@/components/ui/container";
 import { env } from "@/env";
-import { absoluteUrl } from "@/lib/seo";
+import { absoluteUrl, RSS_ALTERNATE } from "@/lib/seo";
 import type { HomeSectionId } from "@/lib/settings";
 import { QUICK_LINK_TOPICS, TOPICS } from "@/lib/topics";
 import { getArticlesByIds, getLatestArticles } from "@/server/queries/articles";
 import { getFaqTeaser } from "@/server/queries/faq";
 import { getFeaturedProfessionals } from "@/server/queries/professionals";
 import { getSettings } from "@/server/settings";
+
+export const metadata: Metadata = { alternates: { canonical: "/", types: RSS_ALTERNATE } };
 
 export default async function HomePage() {
   const [home, t, latest, faq] = await Promise.all([
@@ -197,33 +199,42 @@ export default async function HomePage() {
   };
 
   const site = await getSettings("site");
+  const description = site.seoDefaultDescription || t("site.description");
+  const organisationId = absoluteUrl(env.APP_URL, "/#organisasjon");
   return (
     <>
       <JsonLd
-        data={[
-          {
-            "@context": "https://schema.org",
-            "@type": "WebSite",
-            name: site.name,
-            url: env.APP_URL,
-            inLanguage: "nb-NO",
-            potentialAction: {
-              "@type": "SearchAction",
-              target: {
-                "@type": "EntryPoint",
-                urlTemplate: absoluteUrl(env.APP_URL, "/sok?q={search_term_string}"),
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "WebSite",
+              name: site.name,
+              url: env.APP_URL,
+              description,
+              inLanguage: "nb-NO",
+              publisher: { "@id": organisationId },
+              potentialAction: {
+                "@type": "SearchAction",
+                target: {
+                  "@type": "EntryPoint",
+                  urlTemplate: absoluteUrl(env.APP_URL, "/sok?q={search_term_string}"),
+                },
+                "query-input": "required name=search_term_string",
               },
-              "query-input": "required name=search_term_string",
             },
-          },
-          {
-            "@context": "https://schema.org",
-            "@type": "Organization",
-            name: site.name,
-            url: env.APP_URL,
-            logo: absoluteUrl(env.APP_URL, "/icon.svg"),
-          },
-        ]}
+            {
+              "@type": "Organization",
+              "@id": organisationId,
+              name: site.name,
+              description,
+              url: env.APP_URL,
+              email: site.contactEmail,
+              ...(site.socialLinks.length > 0 && { sameAs: site.socialLinks.map((l) => l.url) }),
+              logo: absoluteUrl(env.APP_URL, "/icon.svg"),
+            },
+          ],
+        }}
       />
       <section className="border-b border-border bg-gradient-to-b from-primary-soft/60 to-background py-16 md:py-24">
         <Container className="max-w-4xl text-center">

@@ -5,11 +5,14 @@ export function absoluteUrl(base: string, path: string): string {
   return `${base.replace(/\/$/, "")}${path.startsWith("/") ? path : `/${path}`}`;
 }
 
+/** Next replaces `alternates` as a whole, so every page that sets a canonical must repeat the feed. */
+export const RSS_ALTERNATE = { "application/rss+xml": "/rss.xml" };
+
 export type Crumb = { name: string; href: string };
 
 export function breadcrumbJsonLd(base: string, crumbs: Crumb[]) {
   return {
-    "@context": "https://schema.org",
+    "@context": "https://schema.org" as const,
     "@type": "BreadcrumbList",
     itemListElement: crumbs.map((c, i) => ({
       "@type": "ListItem",
@@ -34,7 +37,7 @@ export function pageMetadata(opts: {
   return {
     title: opts.title,
     description: opts.description,
-    alternates: { canonical: opts.path },
+    alternates: { canonical: opts.path, types: RSS_ALTERNATE },
     openGraph: {
       title: opts.title,
       description: opts.description,
