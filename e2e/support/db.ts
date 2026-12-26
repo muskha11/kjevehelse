@@ -86,8 +86,26 @@ const words = (n: number) =>
     (_, i) => ["kjeven", "muskler", "smerte", "behandling", "øvelser"][i % 5],
   ).join(" ");
 
-/** A submitted (locked) article that passes the submission checklist. */
-export async function createSubmittedArticle(authorId: string, title: string) {
+/** A minimal approved public profile. */
+export async function createProfile(userId: string) {
+  const slug = `e2e-${randomUUID().slice(0, 8)}`;
+  await db.professionalProfile.create({
+    data: {
+      userId,
+      slug,
+      profession: "TANNLEGE",
+      authorization: "Testautorisasjon",
+      workplace: "Testklinikken",
+      city: "Oslo",
+      visible: true,
+      termsAcceptedAt: new Date(),
+    },
+  });
+  return slug;
+}
+
+/** An article that passes the submission checklist: submitted (locked) unless `draft` is set. */
+export async function createSubmittedArticle(authorId: string, title: string, draft = false) {
   const category = await db.category.findFirstOrThrow({ orderBy: { sortOrder: "asc" } });
   const content = {
     type: "doc",
@@ -107,7 +125,7 @@ export async function createSubmittedArticle(authorId: string, title: string) {
       slug: `e2e-${randomUUID().slice(0, 8)}`,
       authorId,
       categoryId: category.id,
-      status: "SUBMITTED",
+      status: draft ? "DRAFT" : "SUBMITTED",
     },
   });
   const revision = await db.articleRevision.create({
@@ -121,7 +139,7 @@ export async function createSubmittedArticle(authorId: string, title: string) {
       disclosure: "Ingen",
       rightsConfirmed: true,
       wordCount: 182,
-      lockedAt: new Date(),
+      lockedAt: draft ? null : new Date(),
       createdById: authorId,
       references: {
         create: { key: "test2026", authors: "Testesen A", title: "En testkilde", year: 2026 },

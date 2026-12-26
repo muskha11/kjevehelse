@@ -16,37 +16,21 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { initialFormState } from "@/lib/form-state";
 import { PROFESSIONS } from "@/lib/professions";
+import type { ProfileFormValues } from "@/lib/validation/profile";
 import { updateProfileAction } from "@/server/actions/profile";
-
-export type ProfileFormValues = Record<
-  | "name"
-  | "profession"
-  | "professionOther"
-  | "hprNumber"
-  | "authorization"
-  | "title"
-  | "workplace"
-  | "city"
-  | "county"
-  | "bio"
-  | "education"
-  | "specialties"
-  | "yearsExperience"
-  | "clinicName"
-  | "clinicAddress"
-  | "website"
-  | "bookingUrl"
-  | "languages"
-  | "photoId",
-  string
-> & { visible: boolean };
 
 export function ProfileForm({
   initial,
   photoUrl,
+  hint,
+  userId,
 }: {
   initial: ProfileFormValues;
   photoUrl: string | null;
+  /** What happens to changes in the credential fields. */
+  hint: string;
+  /** Set when an administrator edits someone else's profile. */
+  userId?: string;
 }) {
   const t = useTranslations("profileEditor");
   const ta = useTranslations("auth");
@@ -85,10 +69,11 @@ export function ProfileForm({
   return (
     <form action={action} className="max-w-3xl space-y-8" noValidate>
       <FormStatus state={state} labels={labels} />
+      {userId && <input type="hidden" name="userId" value={userId} />}
 
       <fieldset className={section}>
         <legend className="px-1 text-lg font-bold">{t("sectionCredentials")}</legend>
-        <p className="text-sm text-muted-foreground">{t("credentialsHint")}</p>
+        <p className="text-sm text-muted-foreground">{hint}</p>
         <TextField
           name="name"
           label={labels.name}

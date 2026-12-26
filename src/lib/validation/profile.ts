@@ -60,6 +60,30 @@ export const profileSchema = z
   });
 export type ProfileInput = z.infer<typeof profileSchema>;
 
+/** Form values as text, the way the form shows them. */
+export type ProfileFormValues = Record<
+  | "name"
+  | "profession"
+  | "professionOther"
+  | "hprNumber"
+  | "authorization"
+  | "title"
+  | "workplace"
+  | "city"
+  | "county"
+  | "bio"
+  | "education"
+  | "specialties"
+  | "yearsExperience"
+  | "clinicName"
+  | "clinicAddress"
+  | "website"
+  | "bookingUrl"
+  | "languages"
+  | "photoId",
+  string
+> & { visible: boolean };
+
 /** Changing these after approval needs an admin's approval (docs/DECISIONS.md D6). */
 export const CREDENTIAL_FIELDS = [
   "name",

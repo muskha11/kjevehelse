@@ -2,6 +2,10 @@ import "server-only";
 
 import { randomUUID } from "node:crypto";
 
+import { revalidateTag } from "next/cache";
+
+import type { ArticleRevision } from "@/generated/prisma/client";
+import type { ArticleStatus } from "@/generated/prisma/enums";
 import { docToPlainText, mediaReferences, wordCount } from "@/lib/editor/analyze";
 import { blocksSubmission, submissionChecklist } from "@/lib/editor/checklist";
 import { type DocNode, emptyDoc, parseDoc } from "@/lib/editor/schema";
@@ -12,8 +16,9 @@ import type { ReferenceInput } from "@/lib/validation/reference";
 import { NotFoundError } from "../api";
 import { audit } from "../audit";
 import { isStaff, type SessionUser } from "../auth/session";
+import { TAGS } from "../cache-tags";
 import { db } from "../db";
-import { notifyAdmins } from "../notifications";
+import { notify, notifyAdmins } from "../notifications";
 import { authorize, can, ForbiddenError } from "../policy";
 
 /**
@@ -64,19 +69,21 @@ async function loadForEdit(user: SessionUser, articleId: string) {
 }
 
 /**
- * Starts a new draft revision of a published article (copy of the live one). The published
- * revision stays live until the new one is approved.
+ * Starts a new draft revision (a copy of the submitted or live one). A published revision stays
+ * live until the new one is approved. Staff can also do this while an article is under review:
+ * that takes it out of review and keeps the submitted version in the history.
  */
 export async function startRevision(user: SessionUser, articleId: string): Promise<void> {
   const article = await loadForEdit(user, articleId);
   if (article.draftRevision && !article.draftRevision.lockedAt) return;
   const sourceId = article.draftRevisionId ?? article.publishedRevisionId;
   if (!sourceId) throw new NotFoundError();
-  await copyRevisionAsDraft(user, articleId, sourceId);
+  await copyRevisionAsDraft(user, articleId, sourceId, isUnderReview(article.status));
 }
 
 /** Statuses in which a revision is with the reviewers and must not be replaced. */
-const UNDER_REVIEW = ["SUBMITTED", "IN_REVIEW", "APPROVED"] as const;
+const UNDER_REVIEW: ArticleStatus[] = ["SUBMITTED", "IN_REVIEW", "APPROVED"];
+export const isUnderReview = (status: ArticleStatus) => UNDER_REVIEW.includes(status);
 
 /**
  * Restores an older revision by copying it into a new draft. Nothing is overwritten: an
@@ -84,7 +91,7 @@ const UNDER_REVIEW = ["SUBMITTED", "IN_REVIEW", "APPROVED"] as const;
  */
 export async function restoreRevision(user: SessionUser, articleId: string, revisionId: string) {
   const article = await loadForEdit(user, articleId);
-  if ((UNDER_REVIEW as readonly string[]).includes(article.status)) {
+  if (isUnderReview(article.status)) {
     throw new DraftInvalidError("locked");
   }
   await copyRevisionAsDraft(user, articleId, revisionId);
@@ -97,7 +104,12 @@ export async function restoreRevision(user: SessionUser, articleId: string, revi
   });
 }
 
-async function copyRevisionAsDraft(user: SessionUser, articleId: string, sourceId: string) {
+async function copyRevisionAsDraft(
+  user: SessionUser,
+  articleId: string,
+  sourceId: string,
+  reopen = false,
+) {
   const source = await db.articleRevision.findFirst({
     where: { id: sourceId, articleId },
     include: { references: true, mediaUsages: true },
@@ -126,7 +138,40 @@ async function copyRevisionAsDraft(user: SessionUser, articleId: string, sourceI
         },
       },
     });
-    await tx.article.update({ where: { id: articleId }, data: { draftRevisionId: rev.id } });
+    if (!reopen) {
+      await tx.article.update({ where: { id: articleId }, data: { draftRevisionId: rev.id } });
+      return;
+    }
+    // Only from a review state: a scheduled article may have gone live in the meantime.
+    const before = await tx.article.findUniqueOrThrow({
+      where: { id: articleId },
+      select: { status: true },
+    });
+    const moved = await tx.article.updateMany({
+      where: { id: articleId, status: { in: UNDER_REVIEW }, draftRevisionId: sourceId },
+      data: { draftRevisionId: rev.id, status: "CHANGES_REQUESTED", scheduledAt: null },
+    });
+    if (moved.count !== 1) throw new DraftConflictError();
+    await tx.articleEvent.create({
+      data: {
+        articleId,
+        actorId: user.id,
+        from: before.status,
+        to: "CHANGES_REQUESTED",
+        revisionId: rev.id,
+      },
+    });
+    await audit(
+      {
+        actor: user,
+        action: "article.reopen",
+        targetType: "Article",
+        targetId: articleId,
+        before: { status: before.status },
+        after: { status: "CHANGES_REQUESTED", revision: rev.version },
+      },
+      tx,
+    );
   });
 }
 
@@ -241,6 +286,27 @@ export async function saveDraft(user: SessionUser, input: DraftInput) {
   return { updatedAt: saved.updatedAt.toISOString(), slug };
 }
 
+/** Throws unless the draft passes the checklist that every article must pass before review. */
+export function assertComplete(
+  categoryId: string | null,
+  rev: Pick<
+    ArticleRevision,
+    "title" | "summary" | "content" | "disclosure" | "rightsConfirmed" | "consentConfirmed"
+  > & { references: { key: string }[] },
+): void {
+  const checklist = submissionChecklist({
+    title: rev.title,
+    summary: rev.summary,
+    categoryId,
+    content: parseDoc(rev.content),
+    referenceKeys: rev.references.map((r) => r.key),
+    disclosure: rev.disclosure ?? "",
+    rightsConfirmed: rev.rightsConfirmed,
+    consentConfirmed: rev.consentConfirmed,
+  });
+  if (blocksSubmission(checklist)) throw new DraftInvalidError("checklist");
+}
+
 export async function submitArticle(user: SessionUser, articleId: string) {
   const article = await db.article.findUnique({
     where: { id: articleId },
@@ -251,17 +317,7 @@ export async function submitArticle(user: SessionUser, articleId: string) {
   const rev = article.draftRevision;
   if (!rev || rev.lockedAt) throw new DraftInvalidError("locked");
 
-  const checklist = submissionChecklist({
-    title: rev.title,
-    summary: rev.summary,
-    categoryId: article.categoryId,
-    content: parseDoc(rev.content),
-    referenceKeys: rev.references.map((r) => r.key),
-    disclosure: rev.disclosure ?? "",
-    rightsConfirmed: rev.rightsConfirmed,
-    consentConfirmed: rev.consentConfirmed,
-  });
-  if (blocksSubmission(checklist)) throw new DraftInvalidError("checklist");
+  assertComplete(article.categoryId, rev);
 
   await db.$transaction(async (tx) => {
     await tx.articleRevision.update({ where: { id: rev.id }, data: { lockedAt: new Date() } });
@@ -293,16 +349,33 @@ export async function submitArticle(user: SessionUser, articleId: string) {
   );
 }
 
-export async function deleteDraft(user: SessionUser, articleId: string) {
-  const article = await db.article.findUnique({ where: { id: articleId } });
+/** Authors delete their own drafts; staff can delete any article, published ones included. */
+export async function deleteArticle(user: SessionUser, articleId: string) {
+  const article = await db.article.findUnique({
+    where: { id: articleId },
+    include: {
+      author: { select: { deletedAt: true } },
+      draftRevision: { select: { title: true } },
+      publishedRevision: { select: { title: true } },
+    },
+  });
   if (!article) throw new NotFoundError();
   authorize(user, { action: "article:delete", resource: article });
   if (article.publishedRevisionId && !isStaff(user)) throw new ForbiddenError();
+  const title = article.draftRevision?.title || article.publishedRevision?.title || "";
   await db.article.delete({ where: { id: article.id } });
   await audit({
     actor: user,
     action: "article.delete",
     targetType: "Article",
     targetId: article.id,
+    before: { title, status: article.status },
   });
+  if (article.authorId !== user.id && !article.author.deletedAt)
+    await notify(article.authorId, "articleDeleted", { title }, "/dashboard/artikler");
+  if (article.publishedRevisionId) {
+    revalidateTag(TAGS.articles, { expire: 0 });
+    revalidateTag(TAGS.taxonomy, { expire: 0 });
+    revalidateTag(TAGS.article(article.id), { expire: 0 });
+  }
 }

@@ -1,18 +1,11 @@
 "use client";
 
 import { useTranslations } from "next-intl";
-import { useActionState } from "react";
 
-import { FormStatus } from "@/components/forms/error-summary";
-import { TextField } from "@/components/forms/form-field";
-import { SubmitButton } from "@/components/forms/submit-button";
-import { initialFormState } from "@/lib/form-state";
-import { deleteAccountAction } from "@/server/actions/gdpr";
+import { DeleteAccountForm } from "./delete-account-form";
 
 export function DataSection({ canDelete }: { canDelete: boolean }) {
   const t = useTranslations("account");
-  const [state, action] = useActionState(deleteAccountAction, initialFormState);
-  const e = state.fieldErrors ?? {};
   return (
     <>
       <section aria-labelledby="data-heading" className="space-y-4">
@@ -36,30 +29,7 @@ export function DataSection({ canDelete }: { canDelete: boolean }) {
         </h2>
         <p className="max-w-prose">{t("delete.intro")}</p>
         {canDelete ? (
-          <form action={action} className="max-w-md space-y-4" noValidate>
-            <FormStatus
-              state={state}
-              labels={{ password: t("delete.password"), confirm: t("delete.confirm") }}
-            />
-            <TextField
-              name="password"
-              idPrefix="delete"
-              type="password"
-              autoComplete="current-password"
-              label={t("delete.password")}
-              error={e.password}
-            />
-            <TextField
-              name="confirm"
-              idPrefix="delete"
-              autoComplete="off"
-              label={t("delete.confirm")}
-              error={e.confirm}
-            />
-            <SubmitButton variant="danger" pendingLabel={t("delete.pending")}>
-              {t("delete.submit")}
-            </SubmitButton>
-          </form>
+          <DeleteAccountForm />
         ) : (
           <p className="rounded-lg border border-warning-border bg-warning p-4 text-warning-foreground">
             {t("delete.staffBlocked")}

@@ -23,7 +23,8 @@ import { sendEmailInBackground } from "../mail/send";
 import { notify, notifyAdmins } from "../notifications";
 import { authorize, can } from "../policy";
 import { indexArticle, unindexArticle } from "../search/indexing";
-import { publishApproved } from "./publish";
+import { assertComplete } from "./drafts";
+import { publishApproved, publishApprovedIn } from "./publish";
 
 export class ReviewError extends Error {
   constructor(readonly code: "notAllowed" | "messageRequired" | "scheduleInvalid" | "conflict") {
@@ -102,7 +103,7 @@ export async function reviewArticle(
     const done = await publishApproved(db, article.id, user, now);
     if (!done) throw new ReviewError("conflict");
     revalidateArticles();
-    await tellAuthor(article.author, "articlePublished", title, authorHref, () =>
+    await tellAuthor(user, article.author, "articlePublished", title, authorHref, () =>
       emails.articlePublished(article.author.name, title, `${env.APP_URL}/artikler/${done.slug}`),
     );
     return;
@@ -173,37 +174,101 @@ export async function reviewArticle(
   const a = article.author;
   switch (action) {
     case "requestChanges":
-      await tellAuthor(a, "articleChangesRequested", title, authorHref, () =>
+      await tellAuthor(user, a, "articleChangesRequested", title, authorHref, () =>
         emails.articleChangesRequested(a.name, title, text, `${env.APP_URL}${authorHref}`),
       );
       break;
     case "reject":
-      await tellAuthor(a, "articleRejected", title, authorHref, () =>
+      await tellAuthor(user, a, "articleRejected", title, authorHref, () =>
         emails.articleRejected(a.name, title, text),
       );
       break;
     case "approve":
-      await tellAuthor(a, "articleApproved", title, authorHref);
+      await tellAuthor(user, a, "articleApproved", title, authorHref);
       break;
     case "schedule":
-      await tellAuthor(a, "articleScheduled", title, authorHref);
+      await tellAuthor(user, a, "articleScheduled", title, authorHref);
       break;
     case "unpublish":
-      await tellAuthor(a, "articleUnpublished", title, authorHref);
+      await tellAuthor(user, a, "articleUnpublished", title, authorHref);
       break;
     default:
       break;
   }
 }
 
+/**
+ * Administrators: publishes the current draft at once, whatever the article's status, without a
+ * separate review (docs/DECISIONS.md D39). The checklist still applies. The administrator is
+ * recorded as the reviewer. All or nothing: an unpublished article never shows its old version.
+ */
+export async function publishDirect(user: SessionUser, articleId: string, now = new Date()) {
+  authorize(user, { action: "article:publishDirect" });
+  const article = await db.article.findUnique({
+    where: { id: articleId },
+    include: {
+      draftRevision: { include: { references: { select: { key: true } } } },
+      author: { select: { id: true, name: true, email: true, deletedAt: true } },
+    },
+  });
+  if (!article) throw new NotFoundError();
+  const rev = article.draftRevision;
+  if (!rev) throw new ReviewError("notAllowed");
+  assertComplete(article.categoryId, rev);
+
+  const done = await db.$transaction(async (tx) => {
+    // Both guards: neither the article nor the text may have changed since it was checked.
+    const locked = await tx.articleRevision.updateMany({
+      where: { id: rev.id, updatedAt: rev.updatedAt },
+      data: { lockedAt: rev.lockedAt ?? now },
+    });
+    const moved = await tx.article.updateMany({
+      where: { id: article.id, status: article.status, updatedAt: article.updatedAt },
+      data: { status: "APPROVED", reviewedById: user.id, scheduledAt: null },
+    });
+    if (locked.count !== 1 || moved.count !== 1) throw new ReviewError("conflict");
+    if (article.status !== "APPROVED") {
+      await tx.articleEvent.create({
+        data: {
+          articleId: article.id,
+          actorId: user.id,
+          from: article.status,
+          to: "APPROVED",
+          revisionId: rev.id,
+        },
+      });
+    }
+    const published = await publishApprovedIn(tx, article.id, user, now);
+    if (!published) throw new ReviewError("conflict");
+    return published;
+  });
+
+  revalidateArticles();
+  await tellAuthor(
+    user,
+    article.author,
+    "articlePublished",
+    rev.title,
+    `/dashboard/artikler/${article.id}`,
+    () =>
+      emails.articlePublished(
+        article.author.name,
+        rev.title,
+        `${env.APP_URL}/artikler/${done.slug}`,
+      ),
+  );
+}
+
 async function tellAuthor(
+  actor: { id: string },
   author: { id: string; email: string; name: string; deletedAt: Date | null },
   type: string,
   title: string,
   href: string,
   email?: () => Parameters<typeof sendEmailInBackground>[1],
 ) {
-  if (author.deletedAt) return;
+  // Nobody needs a message about their own decision.
+  if (author.deletedAt || author.id === actor.id) return;
   await notify(author.id, type, { title }, href);
   if (email) sendEmailInBackground(author.email, email(), type);
 }

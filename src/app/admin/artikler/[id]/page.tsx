@@ -4,6 +4,7 @@ import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 import { CircleAlert, CircleCheck, TriangleAlert } from "lucide-react";
 
+import { ConfirmButton } from "@/components/admin/confirm-button";
 import { PageHeader } from "@/components/app/app-shell";
 import { SubmitButton } from "@/components/forms/submit-button";
 import { CommentThread } from "@/components/review/comment-thread";
@@ -14,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Callout } from "@/components/ui/callout";
 import { Card } from "@/components/ui/card";
 import { dynamicRoute } from "@/lib/route";
+import { deleteAnyArticleAction } from "@/server/actions/articles";
 import { restoreRevisionAction, toggleFeaturedAction } from "@/server/actions/review";
 import { requireStaff } from "@/server/auth/session";
 import { can } from "@/server/policy";
@@ -80,6 +82,12 @@ export default async function ReviewArticlePage({ params }: PageProps<"/admin/ar
           )}
 
           <div className="flex flex-wrap gap-3">
+            <Link
+              href={dynamicRoute(`/dashboard/artikler/${data.id}`)}
+              className="inline-flex min-h-11 items-center rounded-lg border border-input px-4 font-semibold no-underline"
+            >
+              {t("edit")}
+            </Link>
             {data.draft && (
               <Link
                 href={dynamicRoute(`/dashboard/artikler/${data.id}/forhandsvis`)}
@@ -174,6 +182,12 @@ export default async function ReviewArticlePage({ params }: PageProps<"/admin/ar
                 </SubmitButton>
               </form>
             )}
+            <form action={deleteAnyArticleAction} className="mt-4 border-t border-border pt-4">
+              <input type="hidden" name="articleId" value={data.id} />
+              <ConfirmButton variant="danger" confirm={t("deleteConfirm")}>
+                {t("delete")}
+              </ConfirmButton>
+            </form>
           </Card>
 
           <Card>

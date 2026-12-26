@@ -2,7 +2,7 @@ import "server-only";
 
 import { revalidateTag } from "next/cache";
 
-import { Prisma } from "@/generated/prisma/client";
+import { Prisma, type ProfessionalProfile } from "@/generated/prisma/client";
 import type { Profession } from "@/generated/prisma/enums";
 import { inlineText } from "@/lib/editor/analyze";
 import { type DocNode, parseDoc, shortDocSchema } from "@/lib/editor/schema";
@@ -10,16 +10,18 @@ import { slugify } from "@/lib/slug";
 import {
   CREDENTIAL_FIELDS,
   type CredentialField,
+  type ProfileFormValues,
   type ProfileInput,
   splitList,
 } from "@/lib/validation/profile";
 
+import { NotFoundError } from "../api";
 import { audit } from "../audit";
 import type { SessionUser } from "../auth/session";
 import { TAGS } from "../cache-tags";
 import { db } from "../db";
 import { notify, notifyAdmins } from "../notifications";
-import { authorize } from "../policy";
+import { authorize, can } from "../policy";
 
 export class ProfilePhotoError extends Error {}
 
@@ -60,6 +62,35 @@ export function docToBio(value: unknown): string {
   } catch {
     return "";
   }
+}
+
+/** Current values for the profile form (`p` is null before the first save). */
+export function profileFormValues(
+  user: { name: string },
+  p: ProfessionalProfile | null,
+): ProfileFormValues {
+  return {
+    name: user.name,
+    profession: p?.profession ?? "",
+    professionOther: p?.professionOther ?? "",
+    hprNumber: p?.hprNumber ?? "",
+    authorization: p?.authorization ?? "",
+    title: p?.title ?? "",
+    workplace: p?.workplace ?? "",
+    city: p?.city ?? "",
+    county: p?.county ?? "",
+    bio: p?.bio ? docToBio(p.bio) : "",
+    education: p?.education ?? "",
+    specialties: p?.specialties.join(", ") ?? "",
+    yearsExperience: p?.yearsExperience?.toString() ?? "",
+    clinicName: p?.clinicName ?? "",
+    clinicAddress: p?.clinicAddress ?? "",
+    website: p?.website ?? "",
+    bookingUrl: p?.bookingUrl ?? "",
+    languages: p?.languages.join(", ") ?? "",
+    photoId: p?.photoId ?? "",
+    visible: p?.visible ?? true,
+  };
 }
 
 type Credentials = Record<CredentialField, string>;
@@ -106,22 +137,38 @@ async function uniqueSlug(name: string, userId: string) {
 }
 
 /**
- * Saves the user's own profile. Returns which credential fields now wait for approval.
- * Approved users' credential changes go to `pendingChanges`; everything else is live at once.
+ * Saves a profile: the user's own, or anyone's for an administrator. Returns which credential
+ * fields now wait for approval. Approved users' credential changes go to `pendingChanges`, unless
+ * an administrator makes them (docs/DECISIONS.md D39); everything else is live at once.
  */
-export async function updateOwnProfile(
-  user: SessionUser,
+export async function updateProfile(
+  actor: SessionUser,
+  userId: string,
   input: ProfileInput,
 ): Promise<{ pending: CredentialField[] }> {
-  authorize(user, { action: "profile:update", resource: { userId: user.id } });
-  const profile = await db.professionalProfile.findUnique({ where: { userId: user.id } });
+  authorize(actor, { action: "profile:update", resource: { userId } });
+  const own = userId === actor.id;
+  const isApprover = can(actor, { action: "profile:approve" });
+  const user = own
+    ? actor
+    : await db.user.findFirst({
+        where: { id: userId, deletedAt: null },
+        select: { id: true, name: true, status: true },
+      });
+  const profile = await db.professionalProfile.findUnique({ where: { userId } });
+  // Only the person can create their profile: that is also when they accept the terms.
+  if (!user || (!own && !profile)) throw new NotFoundError();
 
   if (input.photoId) {
     const photo = await db.media.findUnique({
       where: { id: input.photoId },
       select: { ownerId: true, kind: true, status: true },
     });
-    if (!photo || photo.ownerId !== user.id || photo.kind !== "IMAGE" || photo.status !== "READY")
+    const allowed =
+      input.photoId === profile?.photoId ||
+      photo?.ownerId === user.id ||
+      photo?.ownerId === actor.id;
+    if (!photo || !allowed || photo.kind !== "IMAGE" || photo.status !== "READY")
       throw new ProfilePhotoError();
   }
 
@@ -135,7 +182,10 @@ export async function updateOwnProfile(
     title: input.title,
   };
   const changed = CREDENTIAL_FIELDS.filter((f) => current[f] !== wanted[f]);
-  const needsApproval = user.status === "APPROVED" && profile !== null && changed.length > 0;
+  const needsApproval =
+    !isApprover && user.status === "APPROVED" && profile !== null && changed.length > 0;
+  // An administrator's own older requests are settled by what they save now.
+  const settle = own && isApprover;
 
   const open = {
     workplace: input.workplace,
@@ -182,6 +232,7 @@ export async function updateOwnProfile(
               reviewState: "CHANGES_PENDING",
             }
           : credentialData(wanted)),
+        ...(settle ? { pendingChanges: Prisma.DbNull, reviewState: "APPROVED" as const } : {}),
       },
     });
     if (!needsApproval && user.name !== wanted.name) {
@@ -189,11 +240,19 @@ export async function updateOwnProfile(
     }
     await audit(
       {
-        actor: user,
+        actor,
         action: needsApproval ? "profile.changesRequested" : "profile.update",
         targetType: "ProfessionalProfile",
         targetId: user.id,
-        after: needsApproval ? { pending: changed } : undefined,
+        before:
+          !needsApproval && changed.length > 0
+            ? Object.fromEntries(changed.map((f) => [f, current[f]]))
+            : undefined,
+        after: needsApproval
+          ? { pending: changed }
+          : changed.length > 0
+            ? Object.fromEntries(changed.map((f) => [f, wanted[f]]))
+            : undefined,
       },
       tx,
     );
@@ -206,7 +265,10 @@ export async function updateOwnProfile(
       `/admin/fagpersoner/${user.id}`,
     );
   }
+  if (!own) await notify(user.id, "profileEditedByAdmin", {}, "/dashboard/profil");
   revalidateTag(TAGS.professionals, { expire: 0 });
+  // The name and title are shown on the person's articles too.
+  if (changed.length > 0 && !needsApproval) revalidateTag(TAGS.articles, { expire: 0 });
   return { pending: needsApproval ? changed : [] };
 }
 

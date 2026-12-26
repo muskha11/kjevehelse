@@ -201,7 +201,8 @@
     },
     "accountDeleted": {
       "subject": "Kontoen din er slettet",
-      "body": "Kontoen din hos KjeveHelse er slettet, sammen med profilen, artiklene og filene dine. Hvis du ikke ba om dette, kontakt oss med en gang ved å svare på denne e-posten."
+      "body": "Kontoen din hos KjeveHelse er slettet, sammen med profilen, artiklene og filene dine. Hvis du ikke ba om dette, kontakt oss med en gang ved å svare på denne e-posten.",
+      "bodyByAdmin": "En administrator har slettet kontoen din hos KjeveHelse, sammen med profilen, artiklene og filene dine. Har du spørsmål, kan du svare på denne e-posten."
     }
   },
   "professions": {
@@ -228,7 +229,9 @@
     "articlePublished": "«{title}» er publisert.",
     "articleRejected": "«{title}» ble ikke godkjent for publisering.",
     "articleUnpublished": "«{title}» er avpublisert av redaksjonen.",
-    "articleComment": "{name} skrev en kommentar til «{title}»."
+    "articleComment": "{name} skrev en kommentar til «{title}».",
+    "articleDeleted": "Redaksjonen har slettet artikkelen «{title}».",
+    "profileEditedByAdmin": "En administrator har endret profilen din."
   },
   "account": {
     "twoFactorEnabledShort": "tofaktorinnlogging er slått på",
@@ -278,14 +281,15 @@
     "delete": {
       "title": "Slett kontoen",
       "intro": "Sletting kan ikke angres. Profilen, alle artiklene dine (også publiserte), kommentarer på egne artikler, filer og dokumentasjon slettes. Kommentarer du har skrevet på andres artikler blir stående uten navn.",
-      "staffBlocked": "Redaktører og administratorer kan ikke slette sin egen konto. Be en annen administrator om å endre rollen din først.",
+      "staffBlocked": "Redaktører og administratorer kan ikke slette sin egen konto. Be en annen administrator om å gjøre det.",
       "password": "Passord",
       "confirm": "Skriv SLETT for å bekrefte",
       "confirmMismatch": "Skriv SLETT med store bokstaver.",
       "submit": "Slett kontoen permanent",
       "pending": "Sletter …",
       "doneTitle": "Kontoen er slettet",
-      "doneBody": "Kontoen din og opplysningene knyttet til den er slettet. Takk for bidraget ditt."
+      "doneBody": "Kontoen din og opplysningene knyttet til den er slettet. Takk for bidraget ditt.",
+      "ownPassword": "Ditt eget passord"
     }
   },
   "validation": {
@@ -475,7 +479,11 @@
       "approveChanges": "Godkjenn endringene",
       "rejectChanges": "Avvis endringene",
       "changesApproved": "Endringene er godkjent.",
-      "changesRejected": "Endringene er avvist."
+      "changesRejected": "Endringene er avvist.",
+      "editProfile": "Rediger profilen",
+      "editProfileFor": "Rediger profilen til {name}",
+      "backToProfile": "Tilbake til fagpersonen",
+      "editHint": "Endringene vises med en gang, og personen får et varsel. Kontroller navn, yrke og HPR-nummer i Helsepersonellregisteret først."
     },
     "status": {
       "PENDING": "Venter",
@@ -487,7 +495,7 @@
     "forbiddenBody": "Du har ikke tilgang til denne siden.",
     "articles": {
       "title": "Artikler",
-      "description": "Alle artikler fra fagpersonene. Ingen artikkel blir synlig før en administrator har godkjent og publisert den.",
+      "description": "Alle artikler. Fagpersonenes artikler blir ikke synlige før de er godkjent og publisert her.",
       "filters": "Filtrer artikler",
       "filter": {
         "review": "Til vurdering",
@@ -523,7 +531,10 @@
       "bulkNothing": "Velg minst én artikkel og en handling.",
       "bulkDone": "Ferdig: {done} artikler oppdatert.",
       "bulkPartial": "{done} artikler oppdatert, {skipped} hoppet over fordi handlingen ikke passet for dem.",
-      "export": "Last ned CSV"
+      "export": "Last ned CSV",
+      "new": "Ny artikkel",
+      "creating": "Oppretter …",
+      "deleted": "Artikkelen er slettet."
     },
     "review": {
       "back": "Tilbake til artikler",
@@ -608,7 +619,10 @@
       "commentLabel": "Ny kommentar",
       "commentSend": "Send kommentar",
       "commentAdded": "Kommentaren er sendt.",
-      "staff": "Redaksjonen"
+      "staff": "Redaksjonen",
+      "edit": "Rediger artikkelen",
+      "delete": "Slett artikkelen",
+      "deleteConfirm": "Slette artikkelen med alle versjoner og kommentarer? Den forsvinner også fra nettstedet. Dette kan ikke angres."
     },
     "redirects": {
       "title": "Viderekoblinger",
@@ -965,7 +979,10 @@
       "selfNote": "Dette er din egen konto. Rolle og tilgang må endres av en annen administrator.",
       "activity": "Aktivitet",
       "noActivity": "Ingen registrert aktivitet.",
-      "system": "system"
+      "system": "system",
+      "deleteHeading": "Slett kontoen",
+      "deleteIntro": "Sletting kan ikke angres. Profilen, filene, dokumentasjonen og {count, plural, =0 {alle utkast} one {# artikkel} other {# artikler}} slettes, også det som er publisert. Personen får e-post. Vil du bare stenge tilgangen, bruk «Sperr konto».",
+      "deleted": "Kontoen er slettet."
     },
     "audit": {
       "title": "Aktivitetslogg",
@@ -1142,7 +1159,10 @@
     "colStatus": "Status",
     "colUpdated": "Sist endret",
     "colActions": "Handlinger",
-    "pendingNotice": "Du kan skrive utkast nå. Når kontoen din er godkjent, kan du sende dem til vurdering."
+    "pendingNotice": "Du kan skrive utkast nå. Når kontoen din er godkjent, kan du sende dem til vurdering.",
+    "leadAdmin": "Skriv dine egne artikler her. Som administrator kan du publisere dem selv, uten egen vurdering.",
+    "profileNotice": "Artiklene dine vises nå uten yrke og profil. Fyll ut fagprofilen din, så ser leserne hvem du er.",
+    "profileLink": "Fyll ut profilen"
   },
   "editor": {
     "pageTitle": "Rediger artikkel",
@@ -1386,7 +1406,11 @@
       "review": "Denne versjonen er sendt til vurdering og er låst. Du får beskjed når redaksjonen har sett på den.",
       "REJECTED": "Artikkelen ble ikke godkjent. Se begrunnelsen i kommentarene nedenfor.",
       "ARCHIVED": "Artikkelen er avpublisert av redaksjonen. Ta kontakt med redaksjonen i kommentarene om du vil publisere den igjen."
-    }
+    },
+    "publish": "Publiser nå",
+    "publishConfirm": "Artikkelen blir synlig for alle med en gang. Du står som den som har gjennomgått den faglig. Vil du publisere nå?",
+    "published": "Artikkelen er publisert.",
+    "startRevisionHintStaff": "Lager et nytt utkast du kan redigere. Er artikkelen til vurdering eller planlagt, tas den ut av køen. Den gamle versjonen ligger i historikken."
   },
   "mediaLibrary": {
     "title": "Mediebibliotek",
@@ -1474,7 +1498,8 @@
       "hprNumber": "HPR-nummer",
       "authorization": "autorisasjon",
       "title": "tittel"
-    }
+    },
+    "credentialsHintAdmin": "Du er administrator, så endringene vises med en gang."
   },
   "llms": {
     "about": "Om nettstedet"

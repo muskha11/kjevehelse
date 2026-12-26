@@ -64,6 +64,11 @@ export default async function UsersPage({ searchParams }: PageProps<"/admin/bruk
           </a>
         }
       />
+      {"slettet" in sp && (
+        <p role="status" className="mb-6 rounded-lg bg-tip p-3 text-sm text-tip-foreground">
+          {t("deleted")}
+        </p>
+      )}
       <div className="mb-6 space-y-4">
         <FilterTabs
           label={t("filters")}

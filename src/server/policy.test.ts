@@ -82,6 +82,22 @@ describe("policy", () => {
     expect(can(pending, { action: "article:create" })).toBe(true);
   });
 
+  it("lets administrators, and only them, submit and publish directly", () => {
+    const own = { authorId: "admin", status: "DRAFT" as const };
+    const other = { authorId: "u1", status: "CHANGES_REQUESTED" as const };
+    expect(can(admin, { action: "article:submit", resource: own })).toBe(true);
+    expect(can(admin, { action: "article:submit", resource: other })).toBe(true);
+    expect(can(admin, { action: "article:publishDirect" })).toBe(true);
+    // An unpublished article must not go live again just by being submitted.
+    expect(
+      can(admin, { action: "article:submit", resource: { authorId: "u1", status: "ARCHIVED" } }),
+    ).toBe(false);
+    for (const user of [editor, dentist, pending, { ...admin, twoFactorEnabled: false }]) {
+      expect(can(user, { action: "article:publishDirect" })).toBe(false);
+    }
+    expect(can(editor, { action: "article:submit", resource: other })).toBe(false);
+  });
+
   it("only allows authors to delete never-published drafts", () => {
     expect(
       can(dentist, { action: "article:delete", resource: { authorId: "u1", status: "DRAFT" } }),

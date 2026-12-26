@@ -50,15 +50,18 @@ export default async function EditArticlePage({ params }: PageProps<"/dashboard/
           tags={taxonomy.tags}
           media={data.media}
           canSubmit={data.canSubmit}
+          canPublish={data.canPublish}
           // Only never-published drafts; the action re-checks the policy.
           canDelete={!data.isPublished && data.status === "DRAFT"}
         />
       ) : (
         <div className="max-w-prose space-y-4">
           <h2 className="text-2xl">{data.lockedTitle}</h2>
-          {data.status === "PUBLISHED" ? (
+          {data.canStartRevision ? (
             <form action={startRevisionAction.bind(null, data.articleId)} className="space-y-2">
-              <p className="text-muted-foreground">{t("startRevisionHint")}</p>
+              <p className="text-muted-foreground">
+                {t(data.status === "PUBLISHED" ? "startRevisionHint" : "startRevisionHintStaff")}
+              </p>
               <SubmitButton pendingLabel={tc("common.saving")}>{t("startRevision")}</SubmitButton>
             </form>
           ) : (

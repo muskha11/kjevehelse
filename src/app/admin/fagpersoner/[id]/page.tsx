@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { CREDENTIAL_FIELDS, type CredentialField } from "@/lib/validation/profile";
 import { resolvePendingChangesAction } from "@/server/actions/profile";
+import { dynamicRoute } from "@/lib/route";
 import { requireStaff } from "@/server/auth/session";
 import { db } from "@/server/db";
 import { signedPrivateUrl } from "@/server/storage/s3";
@@ -158,6 +159,12 @@ export default async function ProfessionalDetailPage({
                 </div>
               )}
             </dl>
+            <Link
+              href={dynamicRoute(`/admin/fagpersoner/${user.id}/rediger`)}
+              className="mt-4 inline-block font-semibold"
+            >
+              {t("editProfile")}
+            </Link>
           </Card>
           {pending.length > 0 && (
             <Card>

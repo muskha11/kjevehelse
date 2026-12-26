@@ -221,7 +221,8 @@ and public certificates can only be verified on staging.
   separate `/admin/media`.
 - Removed two settings nothing read (cookie notice texts, hero image). Cookie and embed-consent wording
   lives in `messages/nb.json` (D9).
-- GDPR export/deletion is self-service for professionals (D29); there is no separate `/admin/eksport`.
+- GDPR export/deletion is self-service for professionals (D29), and administrators can delete other
+  accounts (D39); there is no separate `/admin/eksport`.
   Per-list CSV exports exist for articles, users and the audit log.
 - HLS video output (optional flag in the plan) is not implemented; MP4 at 720p/1080p is served.
 - ClamAV has not run on this machine (not installed via Homebrew); the clamd client is unit-tested, CI

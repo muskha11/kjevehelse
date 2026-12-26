@@ -5,7 +5,8 @@ import type { AccountStatus, ArticleStatus, Role } from "@/generated/prisma/enum
  * `authorize()`/`can()` from here; hiding UI is never the protection.
  *
  * Roles:
- *  - ADMIN: everything.
+ *  - ADMIN: everything, including publishing directly without a separate review (D39). The only
+ *    limits protect the site itself: no changing one's own role, no editing of the audit log.
  *  - EDITOR: moderation of content (articles, pages, FAQ, taxonomy, media, contact inbox).
  *    Cannot manage users, roles, professional approvals, settings, redirects or the audit log.
  *  - DENTIST: approved professional; own profile, own articles, own media.
@@ -29,10 +30,12 @@ type ResourceFree =
   | "article:create"
   | "article:review"
   | "article:publish"
+  | "article:publishDirect"
   | "media:upload"
   | "media:manageAll"
   | "profile:approve"
   | "user:manage"
+  | "user:delete"
   | "user:changeRole"
   | "user:impersonate"
   | "settings:manage"
@@ -84,8 +87,10 @@ export function can(user: Actor | null | undefined, request: Action): boolean {
     case "media:manageAll":
       return staffReady;
 
+    case "article:publishDirect":
     case "profile:approve":
     case "user:manage":
+    case "user:delete":
     case "user:changeRole":
     case "user:impersonate":
     case "settings:manage":
@@ -108,11 +113,12 @@ export function can(user: Actor | null | undefined, request: Action): boolean {
     }
 
     case "article:submit":
+      if (!AUTHOR_EDITABLE.includes(request.resource.status)) return false;
+      if (isAdmin && staffReady) return true;
       return (
         request.resource.authorId === user.id &&
         user.role === "DENTIST" &&
-        user.status === "APPROVED" &&
-        AUTHOR_EDITABLE.includes(request.resource.status)
+        user.status === "APPROVED"
       );
 
     case "article:delete":

@@ -5,12 +5,15 @@ import { getFormatter, getTranslations } from "next-intl/server";
 import { BulkActions } from "@/components/admin/bulk-actions";
 import { cell, DataTable, EmptyState, FilterTabs, SearchForm } from "@/components/admin/list";
 import { PageHeader } from "@/components/app/app-shell";
+import { SubmitButton } from "@/components/forms/submit-button";
 import { Badge } from "@/components/ui/badge";
 import { Pagination, parsePage } from "@/components/ui/pagination";
 import { dynamicRoute } from "@/lib/route";
 import { oneOf, param } from "@/lib/search-params";
+import { createArticleAction } from "@/server/actions/articles";
 import { bulkArticlesAction } from "@/server/actions/review";
 import { requireStaff } from "@/server/auth/session";
+import { can } from "@/server/policy";
 import {
   ADMIN_ARTICLES_PAGE_SIZE,
   ARTICLE_FILTERS,
@@ -35,7 +38,7 @@ const BADGE = {
 } as const;
 
 export default async function AdminArticlesPage({ searchParams }: PageProps<"/admin/artikler">) {
-  await requireStaff({ action: "article:review" });
+  const user = await requireStaff({ action: "article:review" });
   const sp = await searchParams;
   const filter = oneOf(sp.status, ARTICLE_FILTERS, "review");
   const q = param(sp.q);
@@ -60,14 +63,26 @@ export default async function AdminArticlesPage({ searchParams }: PageProps<"/ad
         title={t("title")}
         description={t("description")}
         actions={
-          <a
-            href={exportHref}
-            className="inline-flex min-h-11 items-center rounded-lg border border-input px-4 text-sm font-semibold no-underline"
-          >
-            {t("export")}
-          </a>
+          <div className="flex flex-wrap gap-3">
+            <a
+              href={exportHref}
+              className="inline-flex min-h-11 items-center rounded-lg border border-input px-4 text-sm font-semibold no-underline"
+            >
+              {t("export")}
+            </a>
+            {can(user, { action: "article:publishDirect" }) && (
+              <form action={createArticleAction}>
+                <SubmitButton pendingLabel={t("creating")}>{t("new")}</SubmitButton>
+              </form>
+            )}
+          </div>
         }
       />
+      {"slettet" in sp && (
+        <p role="status" className="mb-6 rounded-lg bg-tip p-3 text-sm text-tip-foreground">
+          {t("deleted")}
+        </p>
+      )}
       <div className="mb-6 flex flex-wrap items-end justify-between gap-4">
         <FilterTabs
           label={t("filters")}

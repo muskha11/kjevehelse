@@ -4,7 +4,7 @@ import { emptyDoc, type DocNode } from "@/lib/editor/schema";
 import { referencedMediaIds } from "@/lib/editor/analyze";
 import type { ReferenceInput } from "@/lib/validation/reference";
 
-import type { SessionUser } from "../auth/session";
+import { isStaff, type SessionUser } from "../auth/session";
 import { db } from "../db";
 import { can } from "../policy";
 import { readDoc } from "./doc";
@@ -32,6 +32,10 @@ export type EditorData = {
   categoryId: string | null;
   tagIds: string[];
   canSubmit: boolean;
+  /** Administrators can publish without a separate review. */
+  canPublish: boolean;
+  /** No draft is open, but this user may start one from the submitted or published version. */
+  canStartRevision: boolean;
   media: MediaItem[];
 };
 
@@ -96,6 +100,11 @@ export async function getEditorData(
     categoryId: article.categoryId,
     tagIds: article.tags.map((t) => t.tagId),
     canSubmit: Boolean(rev) && can(user, { action: "article:submit", resource: article }),
+    canPublish: can(user, { action: "article:publishDirect" }),
+    canStartRevision:
+      !editable &&
+      (article.status === "PUBLISHED" || isStaff(user)) &&
+      can(user, { action: "article:update", resource: article }),
     media,
   };
 }

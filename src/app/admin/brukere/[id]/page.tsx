@@ -3,6 +3,7 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { getFormatter, getTranslations } from "next-intl/server";
 
+import { DeleteAccountForm } from "@/components/account/delete-account-form";
 import { ProfessionalActions } from "@/components/admin/professional-actions";
 import { RoleForm } from "@/components/admin/role-form";
 import { PageHeader } from "@/components/app/app-shell";
@@ -115,6 +116,11 @@ export default async function UserDetailPage({ params }: PageProps<"/admin/bruke
                   status={user.status}
                   emailVerified={user.emailVerified}
                 />
+              </Card>
+              <Card>
+                <h2 className="mb-2 text-lg">{t("deleteHeading")}</h2>
+                <p className="mb-4 text-sm">{t("deleteIntro", { count: user._count.articles })}</p>
+                <DeleteAccountForm userId={user.id} />
               </Card>
             </>
           )}

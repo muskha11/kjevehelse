@@ -8,7 +8,8 @@ import { Callout } from "@/components/ui/callout";
 import { dynamicRoute } from "@/lib/route";
 import { createArticleAction } from "@/server/actions/articles";
 import { requireUser } from "@/server/auth/session";
-import { authorize } from "@/server/policy";
+import { db } from "@/server/db";
+import { authorize, can } from "@/server/policy";
 import { listOwnArticles } from "@/server/queries/editor";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -19,6 +20,10 @@ export async function generateMetadata(): Promise<Metadata> {
 export default async function MyArticlesPage({ searchParams }: PageProps<"/dashboard/artikler">) {
   const user = await requireUser("/dashboard/artikler");
   authorize(user, { action: "article:create" });
+  const canPublish = can(user, { action: "article:publishDirect" });
+  // Without a profile the byline is only the account name ("Administrator").
+  const needsProfile =
+    canPublish && (await db.professionalProfile.count({ where: { userId: user.id } })) === 0;
   const [t, tc, ts, format, articles, sp] = await Promise.all([
     getTranslations("myArticles"),
     getTranslations(),
@@ -33,7 +38,9 @@ export default async function MyArticlesPage({ searchParams }: PageProps<"/dashb
       <div className="flex flex-wrap items-end justify-between gap-4">
         <div>
           <h1 className="text-3xl">{t("title")}</h1>
-          <p className="mt-2 max-w-prose text-muted-foreground">{t("lead")}</p>
+          <p className="mt-2 max-w-prose text-muted-foreground">
+            {t(canPublish ? "leadAdmin" : "lead")}
+          </p>
         </div>
         <form action={createArticleAction}>
           <SubmitButton pendingLabel={tc("common.saving")}>{t("new")}</SubmitButton>
@@ -43,6 +50,11 @@ export default async function MyArticlesPage({ searchParams }: PageProps<"/dashb
         <p role="status" className="rounded-lg bg-tip p-3 text-sm text-tip-foreground">
           {t("deleted")}
         </p>
+      )}
+      {needsProfile && (
+        <Callout variant="info" label={tc("content.callout.info")}>
+          {t("profileNotice")} <Link href="/dashboard/profil">{t("profileLink")}</Link>
+        </Callout>
       )}
       {user.status === "PENDING" && (
         <Callout variant="info" label={tc("content.callout.info")}>

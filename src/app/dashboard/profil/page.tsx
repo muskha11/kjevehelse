@@ -2,14 +2,14 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { getTranslations } from "next-intl/server";
 
-import { ProfileForm, type ProfileFormValues } from "@/components/profile/profile-form";
+import { ProfileForm } from "@/components/profile/profile-form";
 import { Callout } from "@/components/ui/callout";
 import { CREDENTIAL_FIELDS, type CredentialField } from "@/lib/validation/profile";
 import { dynamicRoute } from "@/lib/route";
 import { requireUser } from "@/server/auth/session";
 import { db } from "@/server/db";
-import { authorize } from "@/server/policy";
-import { docToBio } from "@/server/professionals/profile";
+import { authorize, can } from "@/server/policy";
+import { profileFormValues } from "@/server/professionals/profile";
 import { getMediaForOwner } from "@/server/queries/media";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -30,28 +30,7 @@ export default async function ProfilePage() {
     (k): k is CredentialField => (CREDENTIAL_FIELDS as readonly string[]).includes(k),
   );
 
-  const initial: ProfileFormValues = {
-    name: user.name,
-    profession: p?.profession ?? "",
-    professionOther: p?.professionOther ?? "",
-    hprNumber: p?.hprNumber ?? "",
-    authorization: p?.authorization ?? "",
-    title: p?.title ?? "",
-    workplace: p?.workplace ?? "",
-    city: p?.city ?? "",
-    county: p?.county ?? "",
-    bio: p?.bio ? docToBio(p.bio) : "",
-    education: p?.education ?? "",
-    specialties: p?.specialties.join(", ") ?? "",
-    yearsExperience: p?.yearsExperience?.toString() ?? "",
-    clinicName: p?.clinicName ?? "",
-    clinicAddress: p?.clinicAddress ?? "",
-    website: p?.website ?? "",
-    bookingUrl: p?.bookingUrl ?? "",
-    languages: p?.languages.join(", ") ?? "",
-    photoId: p?.photoId ?? "",
-    visible: p?.visible ?? true,
-  };
+  const isApprover = can(user, { action: "profile:approve" });
 
   return (
     <div className="space-y-6">
@@ -70,7 +49,8 @@ export default async function ProfilePage() {
         </Callout>
       )}
       <ProfileForm
-        initial={initial}
+        initial={profileFormValues(user, p)}
+        hint={t(isApprover ? "credentialsHintAdmin" : "credentialsHint")}
         photoUrl={photo?.preview?.kind === "IMAGE" ? photo.preview.src : null}
       />
     </div>

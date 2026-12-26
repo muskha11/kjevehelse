@@ -21,6 +21,7 @@ import { ARTICLE_LIMITS } from "@/lib/validation/article";
 import type { ReferenceInput } from "@/lib/validation/reference";
 import {
   deleteArticleAction,
+  publishDirectAction,
   saveDraftAction,
   submitArticleAction,
 } from "@/server/actions/articles";
@@ -49,6 +50,7 @@ export type ArticleEditorProps = {
   tags: { id: string; name: string }[];
   media: MediaItem[];
   canSubmit: boolean;
+  canPublish: boolean;
   canDelete: boolean;
 };
 
@@ -87,7 +89,7 @@ export function ArticleEditor(props: ArticleEditorProps) {
     () => new Map(props.media.map((m) => [m.id, m])),
   );
   const [dialog, setDialog] = useState<DialogRequest | null>(null);
-  const [confirm, setConfirm] = useState<"submit" | "delete" | null>(null);
+  const [confirm, setConfirm] = useState<"submit" | "publish" | "delete" | null>(null);
   const [saveState, setSaveState] = useState<SaveState>("saved");
   const [saveError, setSaveError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<Date | null>(null);
@@ -222,12 +224,13 @@ export function ArticleEditor(props: ArticleEditorProps) {
   );
   const words = useMemo(() => wordCount(docToPlainText(content)), [content]);
 
-  async function submit() {
+  async function finish(kind: "submit" | "publish") {
     setConfirm(null);
     if (!(await save())) return;
-    const res = await submitArticleAction(props.articleId);
+    const act = kind === "publish" ? publishDirectAction : submitArticleAction;
+    const res = await act(props.articleId);
     if (res.ok) {
-      toast.success(t("submitted"));
+      toast.success(t(kind === "publish" ? "published" : "submitted"));
       router.refresh();
     } else {
       toast.error(res.error === "checklist" ? t("submitBlocked") : t("save.server"));
@@ -339,13 +342,23 @@ export function ArticleEditor(props: ArticleEditorProps) {
                   {t("preview")}
                 </Link>
               </Button>
-              {props.canSubmit ? (
-                <Button type="button" disabled={blocked} onClick={() => setConfirm("submit")}>
+              {props.canPublish && (
+                <Button type="button" disabled={blocked} onClick={() => setConfirm("publish")}>
+                  {t("publish")}
+                </Button>
+              )}
+              {props.canSubmit && (
+                <Button
+                  type="button"
+                  variant={props.canPublish ? "outline" : "primary"}
+                  disabled={blocked}
+                  onClick={() => setConfirm("submit")}
+                >
                   {t("submit")}
                 </Button>
-              ) : null}
+              )}
             </div>
-            {!props.canSubmit && (
+            {!props.canSubmit && !props.canPublish && (
               <p className="text-sm text-muted-foreground">{t("submitPending")}</p>
             )}
             {props.canDelete && (
@@ -481,21 +494,24 @@ export function ArticleEditor(props: ArticleEditorProps) {
 
       <EditorDialogs editor={editor} dialog={dialog} onClose={() => setDialog(null)} />
 
-      <Dialog
-        open={confirm === "submit"}
-        onOpenChange={(o) => !o && setConfirm(null)}
-        title={t("submit")}
-        description={t("submitConfirm")}
-      >
-        <div className="flex justify-end gap-2">
-          <Button type="button" variant="ghost" onClick={() => setConfirm(null)}>
-            {tc("cancel")}
-          </Button>
-          <Button type="button" onClick={() => void submit()}>
-            {t("submit")}
-          </Button>
-        </div>
-      </Dialog>
+      {(["submit", "publish"] as const).map((kind) => (
+        <Dialog
+          key={kind}
+          open={confirm === kind}
+          onOpenChange={(o) => !o && setConfirm(null)}
+          title={t(kind)}
+          description={t(`${kind}Confirm`)}
+        >
+          <div className="flex justify-end gap-2">
+            <Button type="button" variant="ghost" onClick={() => setConfirm(null)}>
+              {tc("cancel")}
+            </Button>
+            <Button type="button" onClick={() => void finish(kind)}>
+              {t(kind)}
+            </Button>
+          </div>
+        </Dialog>
+      ))}
       <Dialog
         open={confirm === "delete"}
         onOpenChange={(o) => !o && setConfirm(null)}

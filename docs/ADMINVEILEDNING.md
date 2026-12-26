@@ -7,7 +7,7 @@ etter at du har logget inn.
 
 | Rolle         | Kan                                                                                           |
 | ------------- | --------------------------------------------------------------------------------------------- |
-| Administrator | Alt: godkjenne fagpersoner, endre roller, innstillinger, viderekoblinger, aktivitetslogg.     |
+| Administrator | Alt: også skrive og publisere egne artikler, endre profiler, slette kontoer og innstillinger. |
 | Redaktør      | Gjennomgå og publisere artikler, redigere sider, FAQ, kategorier, forside, svare i innboksen. |
 | Fagperson     | Skrive artikler og sende dem til gjennomgang, redigere egen profil og egne filer.             |
 
@@ -51,6 +51,22 @@ Kommentarfeltet på artikkelen deles med forfatteren. Bruk det til spørsmål un
 
 **Faglige krav:** Ingen tall, studier eller sitater uten en kilde som faktisk finnes. Plassholdere som
 `[KILDE MÅ LEGGES TIL]` må erstattes eller fjernes før publisering.
+
+## Egne artikler og full kontroll (administrator)
+
+Administratoren har det faglige ansvaret for nettstedet og må selv være kvalifisert helsepersonell.
+
+- **Skrive selv:** **Artikler → Ny artikkel**. Når sjekklisten er i orden, trykker du **Publiser nå**.
+  Du står da som den som har gjennomgått artikkelen faglig.
+- **Egen profil:** fyll ut **Profil** i dashbordet, ellers vises artiklene dine uten yrke. Endringene dine
+  vises med en gang.
+- **Andres artikler:** åpne artikkelen og velg **Rediger artikkelen** eller **Slett artikkelen**. Er den til
+  vurdering, velger du **Lag ny versjon** først. Sletting kan ikke angres; avpublisering kan.
+- **Andres profiler:** **Fagpersoner → personen → Rediger profilen**.
+- **Slette en konto:** **Brukere → personen → Slett kontoen**. Du må skrive ditt eget passord. Profilen,
+  artiklene og filene til personen slettes for godt.
+
+Alt dette havner i aktivitetsloggen, og personen det gjelder, får beskjed.
 
 ## Sider
 
@@ -120,8 +136,8 @@ med brukere inneholder personopplysninger: lagre dem trygt og slett dem når du 
 - Fagpersoner kan selv laste ned alle data om seg og slette kontoen under **Konto og sikkerhet → Dine data**.
 - Ber noen om innsyn eller sletting på e-post, svar innen 30 dager. Henvis til selvbetjeningen hvis de
   har konto. Ellers sletter du meldingene deres i innboksen.
-- Redaktører og administratorer kan ikke slette sin egen konto. En annen administrator må først endre
-  rollen til fagperson.
+- Ber noen med konto deg om å slette den, kan en administrator gjøre det under **Brukere**.
+- Redaktører og administratorer kan ikke slette sin egen konto. En annen administrator må gjøre det.
 
 ## Hvis noe går galt
 

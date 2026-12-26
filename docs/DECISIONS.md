@@ -23,7 +23,7 @@ behind `VideoProvider` so Mux/Cloudflare Stream can be added. Output: MP4 H.264/
 **D6 – Profile changes after approval are flagged, not blocked.** Low-risk fields (bio, photo, clinic
 address, links, languages) go live immediately but raise an admin notification and audit entry.
 Credential fields (name, profession, HPR number, title) are stored in `pendingChanges` and only applied
-after admin approval. Rationale: keeps profiles current without letting someone silently change credentials.
+after admin approval, except when an administrator makes the change (D39). Rationale: keeps profiles current without letting someone silently change credentials.
 
 **D7 – Hosting target: Hostinger VPS (EU) with Docker Compose.** The worker needs ffmpeg and ClamAV,
 which serverless hosts cannot run. Vercel + Neon EU + separate worker VM is documented as alternative.
@@ -184,3 +184,13 @@ that never got past registration: rejected ones 183 days after the rejection, an
 was never confirmed 183 days after registering. It uses the same erasure as self-service deletion (D29),
 documents included. Confirmed registrations waiting for an administrator, suspended accounts and anyone
 who has been approved are not touched. If storage fails, the file's row is kept and the next run retries.
+
+**D39 – Administrators can do everything themselves (owner's decision).** The administrator is
+responsible for the site and must be a qualified health professional. So an administrator can publish
+any draft at once (`article:publishDirect`), their own included, is then recorded as its professional
+reviewer, takes articles out of review to edit them, changes any profile without approval, and deletes
+any article or any other account (`user:delete`: own password plus typed confirmation). Editors keep the
+separate review and approval steps. The submission checklist still applies to everyone. What stays
+blocked protects the site, not the content: changing or deleting one's own account's role (there is
+always one administrator left), editing the audit log, skipping two-factor login, and signing in as
+someone else (D27). Everything above is written to the audit log, and the person concerned is notified.

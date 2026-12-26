@@ -6,6 +6,7 @@ import { audit } from "../audit";
 import type { SessionUser } from "../auth/session";
 import { TAGS } from "../cache-tags";
 import { db } from "../db";
+import { authorize, ForbiddenError } from "../policy";
 import * as storage from "../storage/client";
 import { eraseAccountData, purgeErasedAccountFiles } from "./erase";
 
@@ -106,21 +107,49 @@ export function assertCanDelete(user: Pick<SessionUser, "role">): void {
 /** Erases the signed-in user's account, their articles and the files nothing else uses. */
 export async function deleteAccount(user: SessionUser): Promise<void> {
   assertCanDelete(user);
-  const articleIds = await eraseAccountData(db, user, (tx, articlesDeleted) =>
+  await erase(user, null);
+}
+
+/**
+ * Administrators can erase any account but their own, so there is always one left
+ * (docs/DECISIONS.md D39). Returns the address and name for the message, or null if the account
+ * is already gone.
+ */
+export async function deleteUserAsAdmin(
+  admin: SessionUser,
+  userId: string,
+): Promise<{ email: string; name: string } | null> {
+  authorize(admin, { action: "user:delete" });
+  if (userId === admin.id) throw new ForbiddenError();
+  const target = await db.user.findFirst({
+    where: { id: userId, deletedAt: null },
+    select: { id: true, email: true, name: true },
+  });
+  if (!target || !(await erase(target, admin))) return null;
+  return { email: target.email, name: target.name };
+}
+
+async function erase(
+  target: { id: string; email: string },
+  actor: SessionUser | null,
+): Promise<boolean> {
+  const articleIds = await eraseAccountData(db, target, (tx, articlesDeleted) =>
     audit(
       {
-        actor: null,
+        actor,
         action: "account.deleted",
         targetType: "user",
-        targetId: user.id,
+        targetId: target.id,
         after: { articlesDeleted },
       },
       tx,
     ),
   );
-  await purgeErasedAccountFiles(db, storage, user.id);
+  if (!articleIds) return false;
+  await purgeErasedAccountFiles(db, storage, target.id);
 
   revalidateTag(TAGS.articles, { expire: 0 });
   revalidateTag(TAGS.professionals, { expire: 0 });
-  for (const id of articleIds ?? []) revalidateTag(TAGS.article(id), { expire: 0 });
+  for (const id of articleIds) revalidateTag(TAGS.article(id), { expire: 0 });
+  return true;
 }

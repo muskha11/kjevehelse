@@ -8,11 +8,7 @@ import { profileSchema } from "@/lib/validation/profile";
 
 import { actionUser } from "../auth/session";
 import { log } from "../log";
-import {
-  ProfilePhotoError,
-  resolvePendingChanges,
-  updateOwnProfile,
-} from "../professionals/profile";
+import { ProfilePhotoError, resolvePendingChanges, updateProfile } from "../professionals/profile";
 
 const str = (fd: FormData, k: string) => String(fd.get(k) ?? "");
 
@@ -56,8 +52,12 @@ export async function updateProfileAction(
     };
   }
   try {
-    const { pending } = await updateOwnProfile(await actionUser(), parsed.data);
+    const actor = await actionUser();
+    // Only administrators may name someone else; updateProfile() checks it.
+    const userId = str(formData, "userId") || actor.id;
+    const { pending } = await updateProfile(actor, userId, parsed.data);
     revalidatePath("/dashboard/profil");
+    if (userId !== actor.id) revalidatePath(`/admin/fagpersoner/${userId}`);
     return {
       status: "success",
       message: pending.length ? "profileEditor.savedPending" : "profileEditor.saved",
