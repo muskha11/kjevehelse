@@ -93,6 +93,19 @@ test("images and videos with subtitles reach the reader", async ({ page, browser
 
   // Pictures and videos need the declaration about consent.
   await page.getByLabel(/har gitt skriftlig samtykke/).check();
+  // Scrolled down in a long text, the toolbar stays below the page header instead of behind it.
+  await page.evaluate(() =>
+    window.scrollTo(
+      0,
+      document.querySelector('[role="toolbar"]')!.getBoundingClientRect().top +
+        window.scrollY +
+        100,
+    ),
+  );
+  const header = (await page.getByRole("banner").boundingBox())!;
+  const toolbar = (await page.getByRole("toolbar").boundingBox())!;
+  expect(toolbar.y).toBeGreaterThanOrEqual(header.y + header.height - 1);
+
   await page.getByRole("button", { name: "Publiser nå" }).click();
   await page
     .getByRole("dialog", { name: "Publiser nå" })

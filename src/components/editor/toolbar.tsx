@@ -125,7 +125,7 @@ export function Toolbar({
   const c = () => editor.chain().focus();
 
   return (
-    <div className="sticky top-0 z-10 rounded-t-xl border-b border-border bg-surface">
+    <div className="sticky top-16 z-10 rounded-t-xl border-b border-border bg-surface">
       <div
         role="toolbar"
         aria-label={t("label")}

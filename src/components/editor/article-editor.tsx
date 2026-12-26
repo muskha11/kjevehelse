@@ -311,7 +311,7 @@ export function ArticleEditor(props: ArticleEditorProps) {
           />
         </div>
 
-        <aside className="space-y-6 lg:sticky lg:top-4 lg:self-start" aria-label={t("settings")}>
+        <aside className="space-y-6 lg:sticky lg:top-20 lg:self-start" aria-label={t("settings")}>
           <section
             aria-label={t("actions")}
             className="space-y-3 rounded-xl border border-border p-4"
