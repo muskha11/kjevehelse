@@ -2,7 +2,7 @@
   "site": {
     "name": "KjeveHelse",
     "tagline": "Faglig informasjon om kjevesmerter og kjeveleddsplager",
-    "description": "KjeveHelse gir pasienter forståelig og faglig gjennomgått informasjon om kjeveleddsplager (TMD), kjevesmerter, kjeveklikking, tanngnissing og hodepine – skrevet av norske fagpersoner."
+    "description": "KjeveHelse gir pasienter forståelig informasjon om kjeveleddsplager (TMD), kjevesmerter, kjeveklikking, tanngnissing og hodepine."
   },
   "a11y": {
     "skipToContent": "Hopp til hovedinnhold",
@@ -89,7 +89,7 @@
   },
   "home": {
     "heroTitle": "Vondt i kjeven? Du er ikke alene.",
-    "heroLead": "Pålitelig og forståelig informasjon om kjeveleddsplager, kjevesmerter og hva du selv kan gjøre – skrevet og gjennomgått av fagpersoner.",
+    "heroLead": "Forståelig informasjon om kjeveleddsplager, kjevesmerter og hva du selv kan gjøre. Nettstedet er under oppbygging, og sidene publiseres etter hvert som de er faglig gjennomgått.",
     "heroSearchLabel": "Hva lurer du på?",
     "quickLinksTitle": "Finn frem",
     "whatIsTitle": "Hva er TMD?",
@@ -1034,7 +1034,7 @@
   },
   "knowledge": {
     "title": "Kunnskapssenter",
-    "lead": "Grunnleggende, faglig gjennomgått informasjon om kjeveleddsplager – fra symptomer og årsaker til behandling og egenbehandling.",
+    "lead": "Grunnleggende informasjon om kjeveleddsplager – fra symptomer og årsaker til behandling og egenbehandling.",
     "empty": "Kunnskapssenteret er under arbeid."
   },
   "articles": {

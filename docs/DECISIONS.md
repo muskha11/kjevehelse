@@ -175,3 +175,6 @@ never logs queries because they can reveal health concerns.
 **D36 – The Hostinger mailbox sends the email.** `post@kjevehelse.no` has to exist to receive replies, so
 its SMTP service also sends the site's few messages instead of a separate transactional provider. The app
 only needs SMTP settings, so a dedicated provider can replace it if volume grows.
+
+**D37 – No blanket claim of professional review.** The default texts do not say that all content is written
+or reviewed by professionals. Each page and article shows its own review status and reviewer instead.
