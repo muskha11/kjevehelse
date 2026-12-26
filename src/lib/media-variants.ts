@@ -49,6 +49,7 @@ const MIME = { avif: "image/avif", webp: "image/webp", jpeg: "image/jpeg" } as c
 /** Turns stored variants into what the renderer needs. Returns null when nothing is usable. */
 export function toRenderMedia(
   media: {
+    id: string;
     kind: "IMAGE" | "VIDEO" | "CAPTION" | "DOCUMENT";
     width: number | null;
     height: number | null;
@@ -95,6 +96,8 @@ export function toRenderMedia(
       poster: v.poster ? url(v.poster) : null,
     };
   }
-  if (media.kind === "CAPTION" && v.file) return { kind: "CAPTION", src: url(v.file) };
+  // Same origin on purpose: browsers refuse <track> files from the storage domain.
+  if (media.kind === "CAPTION" && v.file)
+    return { kind: "CAPTION", src: `/api/captions/${media.id}` };
   return null;
 }

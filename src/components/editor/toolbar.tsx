@@ -37,12 +37,15 @@ function ToolButton({
   onClick,
   active,
   disabled,
+  showLabel,
   children,
 }: {
   label: string;
   onClick: () => void;
   active?: boolean;
   disabled?: boolean;
+  /** Shows the name next to the icon. */
+  showLabel?: boolean;
   children: React.ReactNode;
 }) {
   return (
@@ -55,11 +58,13 @@ function ToolButton({
       onMouseDown={(e) => e.preventDefault()} // keep the editor selection
       onClick={onClick}
       className={cn(
-        "inline-flex size-10 items-center justify-center rounded-md text-foreground hover:bg-muted disabled:opacity-40 [&_svg]:size-5",
+        "inline-flex h-10 items-center justify-center rounded-md text-foreground hover:bg-muted disabled:opacity-40 [&_svg]:size-5",
+        showLabel ? "gap-1.5 px-2.5 text-sm font-medium" : "w-10",
         active && "bg-primary-soft text-primary-soft-foreground",
       )}
     >
       {children}
+      {showLabel && label}
     </button>
   );
 }
@@ -213,16 +218,16 @@ export function Toolbar({
         <Sep />
         {features.media && (
           <>
-            <ToolButton label={t("image")} onClick={() => open({ kind: "image" })}>
+            <ToolButton showLabel label={t("image")} onClick={() => open({ kind: "image" })}>
               <ImageIcon aria-hidden />
             </ToolButton>
-            <ToolButton label={t("gallery")} onClick={() => open({ kind: "gallery" })}>
+            <ToolButton showLabel label={t("gallery")} onClick={() => open({ kind: "gallery" })}>
               <Images aria-hidden />
             </ToolButton>
-            <ToolButton label={t("video")} onClick={() => open({ kind: "video" })}>
+            <ToolButton showLabel label={t("video")} onClick={() => open({ kind: "video" })}>
               <Film aria-hidden />
             </ToolButton>
-            <ToolButton label={t("embed")} onClick={() => open({ kind: "embed" })}>
+            <ToolButton showLabel label={t("embed")} onClick={() => open({ kind: "embed" })}>
               <PlayCircle aria-hidden />
             </ToolButton>
           </>

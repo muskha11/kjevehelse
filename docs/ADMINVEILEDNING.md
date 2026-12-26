@@ -52,6 +52,18 @@ Kommentarfeltet på artikkelen deles med forfatteren. Bruk det til spørsmål un
 **Faglige krav:** Ingen tall, studier eller sitater uten en kilde som faktisk finnes. Plassholdere som
 `[KILDE MÅ LEGGES TIL]` må erstattes eller fjernes før publisering.
 
+## Bilder og video i artikler
+
+Sett markøren der bildet eller videoen skal stå, og bruk knappene over teksten:
+
+- **Bilde**: JPG, PNG, WebP eller AVIF. Skriv en alternativ tekst som beskriver bildet for dem som ikke ser det.
+- **Bildegalleri**: to eller flere bilder sammen, f.eks. trinnene i en øvelse.
+- **Video**: MP4, MOV eller WebM. Gi videoen en tittel, og last helst opp teksting (.vtt).
+- **YouTube/Vimeo**: lim inn lenken. Videoen lastes først når leseren trykker på den.
+
+Store videoer tar noen minutter å behandle. Største filstørrelse settes under **Innstillinger**. Kan noen
+kjennes igjen, må du ha skriftlig samtykke. Bruk bare bilder og videoer du har rett til å publisere.
+
 ## Egne artikler og full kontroll (administrator)
 
 Administratoren har det faglige ansvaret for nettstedet og må selv være kvalifisert helsepersonell.
