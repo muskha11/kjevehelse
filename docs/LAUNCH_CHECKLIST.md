@@ -8,13 +8,14 @@ they cannot be done from the repository. The technical steps are explained in
 
 - [x] **Domain:** `kjevehelse.no` is registered. Turn on two-factor login and automatic renewal at the
       registrar.
-- [ ] **Mailbox** for `post@kjevehelse.no` (shown on the site) and `admin@kjevehelse.no` (receives admin
-      notifications). The transactional email service cannot receive mail.
-- [ ] **Server:** Hetzner Cloud CX33 or larger (8 GB RAM; ClamAV alone needs 3–4 GB), Helsinki or
-      Falkenstein.
+- [x] **Mailbox** for `post@kjevehelse.no` (shown on the site). Point `ADMIN_NOTIFY_EMAIL` at it, or create
+      `admin@kjevehelse.no` as well.
+- [x] **Server:** Hostinger VPS KVM 2 or larger (8 GB RAM; ClamAV alone needs 3–4 GB), Düsseldorf or
+      Paris, with plain Ubuntu LTS.
 - [ ] **Object storage:** Scaleway (fr-par/nl-ams). Two buckets plus one for backups. Turn on versioning
       for the private and backup buckets.
-- [ ] **Email:** Scaleway Transactional Email. Verify the domain and add SPF, DKIM and DMARC.
+- [x] **Email:** the same Hostinger mailbox sends the site's messages. Add its MX, SPF, DKIM and DMARC
+      records at the registrar.
 - [ ] **Cloudflare Turnstile:** a site key and secret for the domain (replace the test keys).
 - [ ] **Sentry** (optional): an EU organisation (`de.sentry.io`). Set `SENTRY_DSN`.
 - [ ] **Secrets:** generate `BETTER_AUTH_SECRET` and `INTERNAL_API_SECRET` (`openssl rand -base64 48`)

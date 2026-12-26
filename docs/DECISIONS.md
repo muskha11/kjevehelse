@@ -25,8 +25,10 @@ address, links, languages) go live immediately but raise an admin notification a
 Credential fields (name, profession, HPR number, title) are stored in `pendingChanges` and only applied
 after admin approval. Rationale: keeps profiles current without letting someone silently change credentials.
 
-**D7 – Hosting target: Hetzner (EU) with Docker Compose / Coolify.** The worker needs ffmpeg and ClamAV,
+**D7 – Hosting target: Hostinger VPS (EU) with Docker Compose.** The worker needs ffmpeg and ClamAV,
 which serverless hosts cannot run. Vercel + Neon EU + separate worker VM is documented as alternative.
+The original target was Hetzner; the owner chose Hostinger in December 2026. Hostinger's ordinary web
+hosting is not enough, because it runs neither Docker nor permanent worker processes.
 
 **D8 – Object storage: S3 API, MinIO locally, Scaleway Object Storage (Paris/Amsterdam) or
 Cloudflare R2 with EU jurisdiction in production.** Two buckets: `private` (originals, documents,
@@ -169,3 +171,7 @@ the owner can change it in `src/app/robots.ts`. `/llms.txt` lists published page
 `/.well-known/mcp/server-card.json`. It has no sign-in, sessions or write access, reuses the public page
 queries (so drafts stay private), always returns the medical disclaimer, is rate limited per IP, and
 never logs queries because they can reveal health concerns.
+
+**D36 – The Hostinger mailbox sends the email.** `post@kjevehelse.no` has to exist to receive replies, so
+its SMTP service also sends the site's few messages instead of a separate transactional provider. The app
+only needs SMTP settings, so a dedicated provider can replace it if volume grows.

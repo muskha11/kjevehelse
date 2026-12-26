@@ -1,6 +1,6 @@
 # Deployment guide
 
-Target: an EU server (Hetzner, Helsinki or Falkenstein) running Docker Compose (D7, D32). All personal data stays in the EU: the server, database, object storage, email and error
+Target: an EU server (Hostinger VPS, Düsseldorf or Paris) running Docker Compose (D7, D32). All personal data stays in the EU: the server, database, object storage, email and error
 reporting.
 
 ## 1. What runs where
@@ -20,7 +20,7 @@ server.
 | `seed`         | One-off: first admin, draft pages | `docker compose run --rm seed`, first deployment only.                                                  |
 | `backup`       | One-off: dump and restore check   | `docker compose run --rm backup`, from cron (§5).                                                       |
 | Object storage | Scaleway Object Storage           | Private and public bucket, plus one for backups.                                                        |
-| SMTP           | Scaleway Transactional Email      | Sends only. Receiving mail at `@kjevehelse.no` needs a separate mailbox.                                |
+| SMTP           | Hostinger mailbox                 | `post@kjevehelse.no` both sends the site's messages and receives mail.                                  |
 
 Coolify can also run `docker-compose.prod.yml`, but it has its own proxy: leave out `caddy` and make sure
 that proxy overwrites `X-Real-IP`, which the app trusts for rate limits.
@@ -42,18 +42,20 @@ Search engines are only allowed in when `SITE_HOST` is not a staging or test hos
 Do this once with `SITE_HOST=staging.kjevehelse.no` and an empty `REDIRECT_HOST`, then again for the real
 site. Give staging its own server, buckets and secrets.
 
-1. **Server:** Hetzner CX33 or larger (8 GB RAM), Ubuntu LTS, Helsinki or Falkenstein, with your SSH key.
-   - In the Hetzner firewall, allow incoming TCP 22, 80, 443 and UDP 443 only. Limit 22 to your own
-     address if it is fixed.
-   - Turn on Hetzner's server backups as an extra to §5, and automatic security updates in Ubuntu
-     (`unattended-upgrades`).
+1. **Server:** Hostinger VPS KVM 2 or larger (8 GB RAM), plain Ubuntu LTS, Düsseldorf or Paris, with your
+   SSH key (Ed25519; hPanel does not accept RSA keys).
+   - In hPanel → VPS → Security → Firewall, create a firewall and allow incoming TCP 22, 80, 443 and UDP 443 only. Limit 22 to your own
+     address if it is fixed. The firewall drops everything it has no rule for, so add the rule for 22
+     before activating it. Do not rely on `ufw` alone: Docker's published ports bypass it.
+   - Hostinger backs up the server weekly and keeps two copies. That is an extra to §5, not a
+     replacement. Turn on automatic security updates in Ubuntu (`unattended-upgrades`).
    - Install Docker Engine 27 or newer with the Compose plugin, from Docker's own package source.
 2. **DNS** (at the registrar):
    - `A` and `AAAA` for the site host → the server. For the real site also `www`. The names must point
      to the server before step 6, or no certificate can be issued. Leave out `AAAA` if the server has no
      IPv6.
    - Email: the SPF, DKIM, DMARC and MX records shown by the email provider. A domain may only have **one**
-     SPF record, so combine the mailbox provider's and Scaleway's.
+     SPF record.
 3. **Storage** (Scaleway, Paris or Amsterdam):
    - In IAM, create an application for the site with an API key. It needs the permission sets for full
      access to Object Storage **and** to bucket policies, for this Project. Put the application's ID in
@@ -67,7 +69,7 @@ site. Give staging its own server, buckets and secrets.
    - Create the backup bucket, preferably in a separate Project with its own key, with versioning on.
    - `S3_PUBLIC_URL` can be the bucket's own address. An address such as `media.kjevehelse.no` needs a
      service with a certificate in front (Scaleway Edge Services); a plain CNAME does not work with HTTPS.
-4. **Other accounts:** Scaleway Transactional Email (verify the domain; the SMTP user is the Project ID)
+4. **Other accounts:** a Hostinger mailbox for `post@kjevehelse.no` (the address is also the SMTP user)
    and Cloudflare Turnstile (a widget for the site host).
 5. **Code and settings:**
    ```bash
@@ -94,7 +96,8 @@ site. Give staging its own server, buckets and secrets.
 9. **Storage check:** upload an ordinary image and a video. Both must become ready and be visible on a
    page. The automated tests use MinIO, so this is the first real test against Scaleway.
 10. **Email check:** register a test professional. The verification email must arrive with a valid
-    DKIM signature.
+    DKIM signature. Hostinger limits outgoing email from a VPS to 5 a minute and does not say which
+    ports that covers, so also send more than five within a minute and check that all of them arrive.
 11. **Backup check:** set up §5 and run the backup and the restore check once.
 12. **Later:** once HTTPS works on every subdomain, submit the domain to hstspreload.org. The HSTS header
     covers all subdomains, so do not run anything on plain HTTP under `kjevehelse.no`.
@@ -166,6 +169,6 @@ commits.
 ## 7. Alternative: Vercel + Neon (EU)
 
 The app runs on Vercel (region `fra1`) with Neon Postgres (Frankfurt). The worker still needs a
-container host with ffmpeg and ClamAV, for example a small Hetzner VM running only `worker` and
+container host with ffmpeg and ClamAV, for example a small VPS running only `worker` and
 `clamav`, with `INTERNAL_APP_URL` set to the public URL. Neon's pooled URL works for the app; the
 worker should use the direct (unpooled) URL because pg-boss needs session features.
