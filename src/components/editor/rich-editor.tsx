@@ -110,7 +110,7 @@ export function RichTextField({
     content: initial,
     editorProps: {
       attributes: {
-        class: "prose max-w-none min-h-48 px-4 py-4 focus:outline-none",
+        class: "article-prose max-w-none min-h-48 px-4 py-4 focus:outline-none",
         "aria-labelledby": labelId,
         ...(hint || error
           ? {

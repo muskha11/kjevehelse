@@ -44,6 +44,11 @@ test("pages: create, publish, move with automatic redirect", async ({ page, requ
   acceptConfirms(page);
   await signInNewStaff(page, "ADMIN", password);
   await page.goto("/admin/sider?type=STATIC");
+  // A page with headings, a table and bold text in the editor.
+  await page.getByRole("link", { name: "Informasjonskapsler" }).first().click();
+  await expect(page.getByRole("textbox", { name: "Innhold" }).locator("table")).toBeVisible();
+  await expectNoA11yViolations(page);
+  await page.goto("/admin/sider?type=STATIC");
   await page.getByRole("button", { name: "Ny fast side" }).click();
   await expect(page).toHaveURL(/\/admin\/sider\/[^/?]+$/);
 

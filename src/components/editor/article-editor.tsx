@@ -171,7 +171,7 @@ export function ArticleEditor(props: ArticleEditorProps) {
     content: props.draft.content,
     editorProps: {
       attributes: {
-        class: "prose prose-lg max-w-none min-h-96 px-4 py-6 sm:px-8 focus:outline-none",
+        class: "article-prose max-w-none min-h-96 px-4 py-6 sm:px-8 focus:outline-none",
         "aria-label": t("contentLabel"),
         "aria-multiline": "true",
         role: "textbox",

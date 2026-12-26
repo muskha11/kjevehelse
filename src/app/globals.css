@@ -8,8 +8,6 @@
  * (html[data-theme="light" | "dark"]).
  */
 
-@custom-variant dark (&:where([data-theme="dark"], [data-theme="dark"] *));
-
 :root {
   color-scheme: light;
   --background: #fafaf7;
@@ -51,42 +49,45 @@
   --radius: 0.75rem;
 }
 
-[data-theme="dark"] {
-  color-scheme: dark;
-  --background: #0e1514;
-  --foreground: #e7eeec;
-  --surface: #151e1d;
-  --surface-sunken: #0a100f;
-  --muted: #1c2726;
-  --muted-foreground: #a9b8b4;
-  --border: #2c3a38;
-  --input: #4a5b58;
-  --primary: #5ec4c0;
-  --primary-hover: #7fd3cf;
-  --primary-foreground: #04201f;
-  --primary-soft: #143534;
-  --primary-soft-foreground: #a6e3e0;
-  --secondary: #1f2d27;
-  --secondary-foreground: #c5dccd;
-  --sand: #2a241b;
-  --sand-foreground: #e8d9c1;
-  --ring: #7fd3cf;
-  --info: #10283a;
-  --info-foreground: #b4d8ef;
-  --info-border: #2c5877;
-  --warning: #33260b;
-  --warning-foreground: #f3d08d;
-  --warning-border: #6e5420;
-  --tip: #13291b;
-  --tip-foreground: #b2dfbf;
-  --tip-border: #2f5f3e;
-  --danger: #3a1614;
-  --danger-foreground: #f6bcb6;
-  --danger-border: #7a3530;
-  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+/* Dark colours apply on screen only, so a printout never gets light text on white paper. */
+@media screen {
+  [data-theme="dark"] {
+    color-scheme: dark;
+    --background: #0e1514;
+    --foreground: #e7eeec;
+    --surface: #151e1d;
+    --surface-sunken: #0a100f;
+    --muted: #1c2726;
+    --muted-foreground: #a9b8b4;
+    --border: #2c3a38;
+    --input: #4a5b58;
+    --primary: #5ec4c0;
+    --primary-hover: #7fd3cf;
+    --primary-foreground: #04201f;
+    --primary-soft: #143534;
+    --primary-soft-foreground: #a6e3e0;
+    --secondary: #1f2d27;
+    --secondary-foreground: #c5dccd;
+    --sand: #2a241b;
+    --sand-foreground: #e8d9c1;
+    --ring: #7fd3cf;
+    --info: #10283a;
+    --info-foreground: #b4d8ef;
+    --info-border: #2c5877;
+    --warning: #33260b;
+    --warning-foreground: #f3d08d;
+    --warning-border: #6e5420;
+    --tip: #13291b;
+    --tip-foreground: #b2dfbf;
+    --tip-border: #2f5f3e;
+    --danger: #3a1614;
+    --danger-foreground: #f6bcb6;
+    --danger-border: #7a3530;
+    --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4), 0 4px 16px rgb(0 0 0 / 0.3);
+  }
 }
 
-@media (prefers-color-scheme: dark) {
+@media screen and (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
     color-scheme: dark;
     --background: #0e1514;
@@ -238,7 +239,8 @@
 }
 
 @layer components {
-  /* Long-form article body. */
+  /* Long-form article body, on the public pages and in the editors. Never use bare `prose`: its
+     fixed greys are unreadable in dark mode. */
   .article-prose {
     @apply prose max-w-(--container-prose) text-base;
     --tw-prose-body: var(--foreground);
@@ -276,7 +278,7 @@
   }
 }
 
-/* Article editor (TipTap). Content styles come from `prose`; these cover editor-only nodes. */
+/* Article editor (TipTap). Content styles come from `.article-prose`; these cover editor-only nodes. */
 @layer components {
   .article-editor .ProseMirror p.is-editor-empty:first-child::before {
     content: attr(data-placeholder);
