@@ -28,10 +28,9 @@ they cannot be done from the repository. The technical steps are explained in
 - [ ] **Data processing agreements** with the host, storage, email provider and (if used) Sentry.
 - [ ] **Record of processing activities** (protokoll, GDPR Art. 30): professionals' accounts, contact
       messages, audit log, backups.
-- [ ] **Privacy notice** (`/personvern`): describe what is stored and for how long. Contact messages
-      are kept 12 months, audit log 5 years (it keeps a deleted account's email, D29), backups 30
-      days plus 12 monthly. Analytics are cookieless. Name the processors, explain self-service
-      export and deletion, and give a contact address.
+- [ ] **Privacy notice** (`/personvern`): drafted from what the code stores. Fill in the controller,
+      the email retention time and the date; get it reviewed; publish. Update it when Sentry, Plausible
+      or off-server backups are turned on, because it describes the setup without them.
 - [ ] **Cookie page** (`/informasjonskapsler`): the only cookie is the sign-in session. The theme
       choice and the consent to load YouTube/Vimeo are kept in the browser's localStorage and never
       sent to the server.
