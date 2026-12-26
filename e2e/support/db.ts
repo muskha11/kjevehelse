@@ -3,6 +3,7 @@ import { randomUUID } from "node:crypto";
 import { hash } from "@node-rs/argon2";
 
 import { createPrismaClient } from "../../src/server/db-client";
+import { deleteStaleRegistrations } from "../../worker/registrations";
 
 const db = createPrismaClient(
   process.env.DATABASE_URL ?? "postgresql://kjevehelse:kjevehelse@localhost:5432/kjevehelse",
@@ -175,3 +176,34 @@ export async function getUserForDeletionCheck(id: string) {
   ]);
   return { ...user, articles, profile, sessions };
 }
+
+/** A registration as the form leaves it, moved back in time. `updatedAt` is when it was rejected. */
+export async function createOldRegistration(input: {
+  status: "PENDING" | "REJECTED" | "APPROVED";
+  emailVerified: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  const id = randomUUID();
+  const { status } = input;
+  return db.user.create({
+    data: {
+      id,
+      name: "E2E Registrering",
+      email: `e2e-reg-${id}@example.test`,
+      role: status === "APPROVED" ? "DENTIST" : "PENDING_PROFESSIONAL",
+      ...input,
+      profile: {
+        create: {
+          slug: `e2e-reg-${id}`,
+          profession: "TANNLEGE",
+          visible: false,
+          termsAcceptedAt: input.createdAt,
+        },
+      },
+    },
+    select: { id: true, email: true },
+  });
+}
+
+export const runRegistrationRetention = (cutoff: Date) => deleteStaleRegistrations(db, cutoff);

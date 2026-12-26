@@ -4,11 +4,13 @@ import { readFile } from "node:fs/promises";
 import { expect, test } from "@playwright/test";
 
 import {
+  createOldRegistration,
   createProfessionalUser,
   createSubmittedArticle,
   disconnect,
   getUserForDeletionCheck,
   resetRateLimits,
+  runRegistrationRetention,
 } from "./support/db";
 
 test.describe.configure({ mode: "serial" });
@@ -74,4 +76,55 @@ test("a professional can export their data and delete the account", async ({ pag
   await page.getByRole("button", { name: "Logg inn" }).click();
   await expect(page).toHaveURL(/\/logg-inn/);
   await expect(page.getByRole("alert").first()).toBeVisible();
+});
+
+test("rejected and unconfirmed registrations are deleted after the retention time", async () => {
+  // A cutoff far in the past, so no other data in the database is affected.
+  const cutoff = new Date("2001-01-01");
+  const before = new Date("2000-01-01");
+  const after = new Date("2002-01-01");
+  const old = { createdAt: before, updatedAt: before };
+
+  const rejected = await createOldRegistration({ status: "REJECTED", emailVerified: true, ...old });
+  await createSubmittedArticle(rejected.id, `${title} avvist`);
+  const unconfirmed = await createOldRegistration({
+    status: "PENDING",
+    emailVerified: false,
+    ...old,
+  });
+  const kept = await Promise.all([
+    // Rejected recently, although registered long ago.
+    createOldRegistration({
+      status: "REJECTED",
+      emailVerified: true,
+      createdAt: before,
+      updatedAt: after,
+    }),
+    createOldRegistration({
+      status: "PENDING",
+      emailVerified: false,
+      createdAt: after,
+      updatedAt: after,
+    }),
+    // Confirmed and waiting for an administrator.
+    createOldRegistration({ status: "PENDING", emailVerified: true, ...old }),
+    createOldRegistration({ status: "APPROVED", emailVerified: true, ...old }),
+  ]);
+
+  expect(await runRegistrationRetention(cutoff)).toBe(2);
+
+  for (const user of [rejected, unconfirmed]) {
+    const row = await getUserForDeletionCheck(user.id);
+    expect(row).toMatchObject({ name: "Slettet bruker", articles: 0, profile: 0 });
+    expect(row.email).not.toBe(user.email);
+    expect(row.deletedAt).not.toBeNull();
+  }
+  for (const user of kept) {
+    expect(await getUserForDeletionCheck(user.id)).toMatchObject({
+      email: user.email,
+      profile: 1,
+      deletedAt: null,
+    });
+  }
+  expect(await runRegistrationRetention(cutoff)).toBe(0);
 });

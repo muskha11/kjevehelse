@@ -27,6 +27,10 @@ Google Authenticator). Du blir bedt om å slå det på første gang du logger in
 og se på dokumentasjonen som er lastet opp. Godkjenn eller avvis med en begrunnelse. Personen får e-post
 i begge tilfeller.
 
+Avviste registreringer slettes automatisk 6 måneder etter avslaget, med dokumentasjonen. Det samme gjelder
+registreringer der e-postadressen ikke er bekreftet innen 6 måneder. Registreringer som venter på deg,
+slettes ikke.
+
 Endrer en godkjent fagperson navn, yrke, HPR-nummer eller tittel, må endringen godkjennes på nytt. Du ser
 den på personens side.
 

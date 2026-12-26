@@ -2,14 +2,12 @@ import "server-only";
 
 import { revalidateTag } from "next/cache";
 
-import { publicPrefix } from "../media/keys";
-
 import { audit } from "../audit";
 import type { SessionUser } from "../auth/session";
 import { TAGS } from "../cache-tags";
 import { db } from "../db";
-import { log } from "../log";
 import * as storage from "../storage/client";
+import { eraseAccountData, purgeErasedAccountFiles } from "./erase";
 
 /**
  * GDPR export and erasure for the signed-in account (Art. 15/17/20). See docs/DECISIONS.md D29.
@@ -105,72 +103,24 @@ export function assertCanDelete(user: Pick<SessionUser, "role">): void {
   if (user.role === "ADMIN" || user.role === "EDITOR") throw new AccountDeletionBlocked("staff");
 }
 
-/**
- * Erases the account. The user row is kept (anonymised, `deletedAt` set) so that audit entries
- * and other people's article history stay consistent; everything identifying is removed.
- */
+/** Erases the signed-in user's account, their articles and the files nothing else uses. */
 export async function deleteAccount(user: SessionUser): Promise<void> {
   assertCanDelete(user);
-  const userId = user.id;
-
-  // The user's own articles (and with them revisions, comments, events and media usages).
-  const articles = await db.article.findMany({
-    where: { authorId: userId },
-    select: { id: true, slug: true },
-  });
-
-  await db.$transaction(async (tx) => {
-    await tx.article.deleteMany({ where: { authorId: userId } });
-    await tx.professionalProfile.deleteMany({ where: { userId } });
-    await tx.session.deleteMany({ where: { userId } });
-    await tx.account.deleteMany({ where: { userId } });
-    await tx.twoFactor.deleteMany({ where: { userId } });
-    await tx.notification.deleteMany({ where: { userId } });
-    await tx.verification.deleteMany({ where: { identifier: user.email } });
-    await tx.user.update({
-      where: { id: userId },
-      data: {
-        name: "Slettet bruker",
-        email: `slettet-${userId}@slettet.invalid`,
-        emailVerified: false,
-        image: null,
-        status: "REJECTED",
-        statusReason: null,
-        twoFactorEnabled: false,
-        deletedAt: new Date(),
-      },
-    });
-    // The audit log is append-only (database trigger) and kept 5 years as a security record,
-    // so earlier entries keep the address until retention removes them (docs/DECISIONS.md D29).
-    await audit(
+  const articleIds = await eraseAccountData(db, user, (tx, articlesDeleted) =>
+    audit(
       {
         actor: null,
         action: "account.deleted",
         targetType: "user",
-        targetId: userId,
-        after: { articlesDeleted: articles.length },
+        targetId: user.id,
+        after: { articlesDeleted },
       },
       tx,
-    );
-  });
-
-  // Files: everything the user uploaded that no remaining content uses (credential documents
-  // included, their rows went with the profile). Storage errors are logged, never fatal.
-  const media = await db.media.findMany({
-    where: { ownerId: userId, usages: { none: {} }, profilePhotos: { none: {} } },
-    select: { id: true, originalKey: true },
-  });
-  for (const m of media) {
-    try {
-      await storage.deletePrefix("public", publicPrefix(m.id));
-      await storage.deleteObject("private", m.originalKey);
-    } catch (err) {
-      log.error({ err, mediaId: m.id }, "account deletion: storage cleanup failed");
-    }
-  }
-  await db.media.deleteMany({ where: { id: { in: media.map((m) => m.id) } } });
+    ),
+  );
+  await purgeErasedAccountFiles(db, storage, user.id);
 
   revalidateTag(TAGS.articles, { expire: 0 });
   revalidateTag(TAGS.professionals, { expire: 0 });
-  for (const a of articles) revalidateTag(TAGS.article(a.id), { expire: 0 });
+  for (const id of articleIds ?? []) revalidateTag(TAGS.article(id), { expire: 0 });
 }

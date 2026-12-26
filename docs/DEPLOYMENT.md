@@ -160,8 +160,8 @@ commits.
 - **Errors:** Sentry, if `SENTRY_DSN` is set, receives server errors and failed jobs, scrubbed of
   personal data.
 - **Retention:** the worker runs daily at 03:15 Oslo time. It removes contact messages after 12
-  months, read notifications after 180 days, audit entries after 5 years, and expired sessions,
-  verification tokens and rate-limit rows.
+  months, rejected and never-confirmed registrations after 6 months (D38), read notifications after 180
+  days, audit entries after 5 years, and expired sessions, verification tokens and rate-limit rows.
 - **Load:** `npm run load-test -- https://staging.kjevehelse.no` puts 50 connections on each public
   route and fails on errors or a p99 above 1 s. Local baseline (laptop, production build): 210–360
   req/s per page, p99 ≤ 421 ms, no errors.

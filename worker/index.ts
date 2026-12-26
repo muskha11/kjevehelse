@@ -12,6 +12,7 @@ import { MEDIA_JOB_RETRY_LIMIT, mediaProcessSchema, QUEUES } from "@/server/jobs
 import { log as baseLog } from "@/server/log";
 import { processMedia } from "@/server/media/pipeline";
 import { createPrismaClient } from "@/server/db-client";
+import * as storage from "@/server/storage/client";
 
 import { flushErrorReporting, initErrorReporting, reportError } from "@/server/observability";
 
@@ -118,7 +119,7 @@ async function main(): Promise<void> {
   await boss.work(
     QUEUES.maintenanceDaily,
     reported(QUEUES.maintenanceDaily, async () => {
-      log.info(await dailyMaintenance(db), "daily maintenance");
+      log.info(await dailyMaintenance(db, storage), "daily maintenance");
     }),
   );
   // 03:15 Norwegian time (pg-boss cron defaults to UTC).

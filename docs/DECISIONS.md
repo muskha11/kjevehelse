@@ -178,3 +178,9 @@ only needs SMTP settings, so a dedicated provider can replace it if volume grows
 
 **D37 – No blanket claim of professional review.** The default texts do not say that all content is written
 or reviewed by professionals. Each page and article shows its own review status and reviewer instead.
+
+**D38 – Rejected and unconfirmed registrations are deleted after 6 months.** The daily job erases accounts
+that never got past registration: rejected ones 183 days after the rejection, and ones whose email address
+was never confirmed 183 days after registering. It uses the same erasure as self-service deletion (D29),
+documents included. Confirmed registrations waiting for an administrator, suspended accounts and anyone
+who has been approved are not touched. If storage fails, the file's row is kept and the next run retries.
