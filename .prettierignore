@@ -6,3 +6,7 @@ prisma/migrations
 playwright-report
 test-results
 package-lock.json
+
+# Third-party agent skills, installed with `npx skills add`
+/.agents/
+/skills-lock.json
